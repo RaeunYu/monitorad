@@ -14,6 +14,8 @@ public final class SystemVolumeMetric: AdjustableMetric {
 
     public private(set) var value: Double = 0
     public private(set) var availability: MetricAvailability = .available
+    /// 음소거 상태. HUD가 빗금친 스피커 글리프를 그릴 때 쓴다.
+    public private(set) var isMuted: Bool = false
 
     private let audioClient: AudioOutputClient
     private var observing = false
@@ -53,11 +55,14 @@ public final class SystemVolumeMetric: AdjustableMetric {
     private func refresh() {
         switch audioClient.currentState() {
         case .noOutputDevice:
+            isMuted = false
             update(value: 0, availability: .unavailable(reason: LocalizedStrings.localized("metric.volume.noOutputDevice", fallback: "출력 장치를 찾을 수 없습니다")))
         case .unreadableVolume:
+            isMuted = false
             update(value: 0, availability: .unavailable(reason: LocalizedStrings.localized("metric.volume.unreadableVolume", fallback: "이 출력 장치에서 볼륨 값을 읽을 수 없습니다")))
-        case let .value(volume, isMuted):
-            update(value: isMuted ? 0 : volume, availability: .available)
+        case let .value(volume, muted):
+            isMuted = muted
+            update(value: muted ? 0 : volume, availability: .available)
         }
     }
 

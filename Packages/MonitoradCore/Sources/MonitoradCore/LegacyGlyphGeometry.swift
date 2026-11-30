@@ -10,6 +10,7 @@ public enum LegacyGlyphGeometry {
     /// 글리프 종류.
     public enum Kind: Equatable {
         case volume
+        case volumeMuted
         case brightness
     }
 
@@ -45,6 +46,13 @@ public enum LegacyGlyphGeometry {
     /// 웨이브 아크 스트로크 두께.
     public static let waveStrokeWidth: CGFloat = 3.34
 
+    /// 음소거 슬래시 선 두께.
+    public static let muteSlashStrokeWidth: CGFloat = 5.0
+    /// 음소거 슬래시 시작점(design 좌표, 오른쪽 위).
+    public static let muteSlashStart = CGPoint(x: 52.0, y: 6.0)
+    /// 음소거 슬래시 끝점(design 좌표, 왼쪽 아래).
+    public static let muteSlashEnd = CGPoint(x: 10.0, y: 48.0)
+
     /// 밝기 링 바깥 반지름.
     public static let brightnessRingOuterRadius: CGFloat = 24.0
     /// 밝기 링 안쪽 반지름.
@@ -67,16 +75,22 @@ public enum LegacyGlyphGeometry {
         makeVolumeGlyph()
     }
 
+    /// 음소거 스피커 + 대각선 슬래시 글리프.
+    public static var volumeMutedGlyph: Glyph {
+        makeVolumeMutedGlyph()
+    }
+
     /// 밝기 링 + 캡슐 광선 8개 글리프.
     public static var brightnessGlyph: Glyph {
         makeBrightnessGlyph()
     }
 
     /// 지표 식별자에 맞는 글리프. 모르는 지표면 nil.
-    public static func glyph(forMetricID metricID: String) -> Glyph? {
+    /// 볼륨이 음소거면 빗금친 스피커 글리프를 돌려준다.
+    public static func glyph(forMetricID metricID: String, isMuted: Bool = false) -> Glyph? {
         switch metricID {
         case MetricID.volume:
-            return volumeGlyph
+            return isMuted ? volumeMutedGlyph : volumeGlyph
         case MetricID.displayBrightness:
             return brightnessGlyph
         default:
@@ -109,7 +123,8 @@ public enum LegacyGlyphGeometry {
 
     // MARK: - 생성
 
-    private static func makeVolumeGlyph() -> Glyph {
+    /// 스피커 몸체 + 각진 혼(채움 도형).
+    private static func speakerFillPaths() -> [CGPath] {
         let bodyRect = CGRect(
             x: 0,
             y: (speakerSize.height - speakerBodySize.height) / 2,
@@ -130,7 +145,10 @@ public enum LegacyGlyphGeometry {
         horn.addLine(to: CGPoint(x: speakerSize.width, y: speakerSize.height))
         horn.addLine(to: CGPoint(x: speakerBodySize.width, y: bodyRect.maxY))
         horn.closeSubpath()
+        return [body, horn]
+    }
 
+    private static func makeVolumeGlyph() -> Glyph {
         let waveCenter = CGPoint(x: speakerSize.width, y: speakerSize.height / 2)
         let waves = zip(waveChords, waveSagittas).map { chord, sagitta in
             waveArc(chord: chord, sagitta: sagitta, center: waveCenter)
@@ -138,9 +156,23 @@ public enum LegacyGlyphGeometry {
 
         return normalized(
             kind: .volume,
-            fillPaths: [body, horn],
+            fillPaths: speakerFillPaths(),
             strokePaths: waves,
             strokeWidth: waveStrokeWidth
+        )
+    }
+
+    private static func makeVolumeMutedGlyph() -> Glyph {
+        // 음소거: 스피커 + 대각선 슬래시(웨이브 없음).
+        let slash = CGMutablePath()
+        slash.move(to: muteSlashStart)
+        slash.addLine(to: muteSlashEnd)
+
+        return normalized(
+            kind: .volumeMuted,
+            fillPaths: speakerFillPaths(),
+            strokePaths: [slash],
+            strokeWidth: muteSlashStrokeWidth
         )
     }
 

@@ -138,8 +138,10 @@ final class AppController {
     /// 관측된 지표 변화를 legacy HUD로 표시한다(companion 동작, 시스템 HUD는 그대로).
     private func showLegacyHUDIfNeeded(metricID: String, value: Double) {
         guard isHUDReadyForObservation else { return }
-        guard LegacyGlyphGeometry.glyph(forMetricID: metricID) != nil else { return }
-        hudController.show(metricID: metricID, value: value)
+        guard let metric = registry.metric(id: metricID),
+              LegacyGlyphGeometry.glyph(forMetricID: metricID, isMuted: metric.isMuted) != nil
+        else { return }
+        hudController.show(metricID: metricID, value: value, isMuted: metric.isMuted)
     }
 
     // MARK: - 설정 변경

@@ -15,6 +15,7 @@ public struct LegacyHUDView: View {
 
     public var body: some View {
         ZStack {
+            // 테두리 오버레이 없음(border: none). 머티리얼과 패널 그림자만 사용한다.
             RoundedRectangle(cornerRadius: HUDLayout.cornerRadius, style: .continuous)
                 .fill(.ultraThinMaterial)
             Canvas { context, _ in
@@ -28,15 +29,11 @@ public struct LegacyHUDView: View {
     }
 
     private func drawGlyph(in context: GraphicsContext) {
-        guard let glyph = LegacyGlyphGeometry.glyph(forMetricID: model.metricID) else { return }
-        let iconZone = layout.iconZoneFrame
-        let iconRect = CGRect(
-            x: iconZone.midX - HUDLayout.iconSize / 2,
-            y: iconZone.midY - HUDLayout.iconSize / 2,
-            width: HUDLayout.iconSize,
-            height: HUDLayout.iconSize
-        )
-        let scaled = LegacyGlyphGeometry.scaled(glyph, toFit: iconRect)
+        guard let glyph = LegacyGlyphGeometry.glyph(forMetricID: model.metricID, isMuted: model.isMuted) else {
+            return
+        }
+        // 아이콘 존 세로 중앙에 놓인 프레임(HUDLayout.iconFrame)에 글리프 bbox를 중앙 정렬한다.
+        let scaled = LegacyGlyphGeometry.scaled(glyph, toFit: layout.iconFrame)
         let color = Color.primary.opacity(HUDLayout.iconOpacity)
 
         for path in scaled.fillPaths {

@@ -21,10 +21,12 @@ public final class HUDStateMachine {
         public let visibility: Visibility
         public let metricID: String?
         public let value: Double
+        /// 음소거 상태(HUD 글리프 선택에 쓴다).
+        public let isMuted: Bool
         /// 페이드 진행률(0...1). `visible`이면 0.
         public let fadeProgress: Double
 
-        public static let hidden = State(visibility: .hidden, metricID: nil, value: 0, fadeProgress: 0)
+        public static let hidden = State(visibility: .hidden, metricID: nil, value: 0, isMuted: false, fadeProgress: 0)
     }
 
     /// 기본 페이드 시간(초).
@@ -55,7 +57,7 @@ public final class HUDStateMachine {
     ///
     /// 같은 지표가 이미 표시 중이면 같은 패널에서 값만 갱신하고 표시 시간을 리셋한다.
     /// 다른 지표로 바뀌면 값을 전환하고 타이머를 리셋한다(새 HUD를 만들지 않는다).
-    public func show(metricID: String, value: Double, duration: TimeInterval) {
+    public func show(metricID: String, value: Double, isMuted: Bool = false, duration: TimeInterval) {
         let clampedDuration = MonitoradSettings.clampedHUDDuration(duration)
         expiresAt = clock() + clampedDuration
         fadeStartAt = nil
@@ -63,6 +65,7 @@ public final class HUDStateMachine {
             visibility: .visible,
             metricID: metricID,
             value: Self.clampedValue(value),
+            isMuted: isMuted,
             fadeProgress: 0
         )
     }
@@ -77,7 +80,13 @@ public final class HUDStateMachine {
         case .visible:
             guard now >= expiresAt else { return }
             fadeStartAt = now
-            state = State(visibility: .fading, metricID: state.metricID, value: state.value, fadeProgress: 0)
+            state = State(
+                visibility: .fading,
+                metricID: state.metricID,
+                value: state.value,
+                isMuted: state.isMuted,
+                fadeProgress: 0
+            )
         case .fading:
             let start = fadeStartAt ?? now
             let progress = fadeDuration <= 0
@@ -91,6 +100,7 @@ public final class HUDStateMachine {
                     visibility: .fading,
                     metricID: state.metricID,
                     value: state.value,
+                    isMuted: state.isMuted,
                     fadeProgress: progress
                 )
             }

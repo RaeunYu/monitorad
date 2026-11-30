@@ -79,6 +79,24 @@ final class SystemVolumeMetricTests: XCTestCase {
         XCTAssertEqual(client.stopObservingCount, 1)
     }
 
+    func testMutedStateIsExposedForHUDGlyph() {
+        let client = MockAudioOutputClient(state: .value(volume: 0.4, isMuted: true))
+        let metric = SystemVolumeMetric(audioClient: client)
+        XCTAssertTrue(metric.isMuted)
+        XCTAssertEqual(metric.value, 0, accuracy: 0.0001)
+
+        metric.startObserving()
+        client.emitChange(to: .value(volume: 0.4, isMuted: false))
+        XCTAssertFalse(metric.isMuted)
+        XCTAssertEqual(metric.value, 0.4, accuracy: 0.0001)
+    }
+
+    func testUnavailableDeviceClearsMutedState() {
+        let client = MockAudioOutputClient(state: .noOutputDevice)
+        let metric = SystemVolumeMetric(audioClient: client)
+        XCTAssertFalse(metric.isMuted)
+    }
+
     func testClientChangeNotifiesMetric() {
         let client = MockAudioOutputClient(state: .value(volume: 0.2, isMuted: false))
         let metric = SystemVolumeMetric(audioClient: client)

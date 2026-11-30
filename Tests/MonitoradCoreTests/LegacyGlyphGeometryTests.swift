@@ -31,6 +31,28 @@ final class LegacyGlyphGeometryTests: XCTestCase {
         XCTAssertNil(LegacyGlyphGeometry.glyph(forMetricID: "unknown-metric"))
     }
 
+    func testMutedVolumeSelectsSlashGlyph() {
+        XCTAssertEqual(LegacyGlyphGeometry.glyph(forMetricID: MetricID.volume, isMuted: false)?.kind, .volume)
+        XCTAssertEqual(LegacyGlyphGeometry.glyph(forMetricID: MetricID.volume, isMuted: true)?.kind, .volumeMuted)
+        // 밝기는 음소거 개념이 없어 항상 일반 글리프.
+        XCTAssertEqual(LegacyGlyphGeometry.glyph(forMetricID: MetricID.displayBrightness, isMuted: true)?.kind, .brightness)
+    }
+
+    func testMutedGlyphHasSpeakerFillAndDiagonalSlash() {
+        let glyph = LegacyGlyphGeometry.volumeMutedGlyph
+
+        let fillBounds = glyph.fillPaths.reduce(CGRect.null) { $0.union($1.boundingBox) }
+        XCTAssertEqual(fillBounds.width, LegacyGlyphGeometry.speakerSize.width, accuracy: 0.5)
+        XCTAssertEqual(fillBounds.height, LegacyGlyphGeometry.speakerSize.height, accuracy: 0.5)
+
+        // 웨이브 대신 슬래시 스트로크 하나.
+        XCTAssertEqual(glyph.strokePaths.count, 1)
+        let slashBounds = glyph.strokePaths[0].boundingBox
+        XCTAssertEqual(slashBounds.width, slashBounds.height, accuracy: 1.0, "45도 대각선이어야 한다")
+        XCTAssertEqual(glyph.strokeWidth, LegacyGlyphGeometry.muteSlashStrokeWidth, accuracy: 0.0001)
+        XCTAssertEqual(glyph.kind, .volumeMuted)
+    }
+
     func testSpeakerFillMatchesMeasuredSize() {
         let glyph = LegacyGlyphGeometry.volumeGlyph
         let fillBounds = glyph.fillPaths
@@ -75,7 +97,11 @@ final class LegacyGlyphGeometryTests: XCTestCase {
     func testScaledGlyphFitsAndCentersInIconRect() {
         let rect = CGRect(x: 12, y: 20, width: 80, height: 80)
 
-        for glyph in [LegacyGlyphGeometry.volumeGlyph, LegacyGlyphGeometry.brightnessGlyph] {
+        for glyph in [
+            LegacyGlyphGeometry.volumeGlyph,
+            LegacyGlyphGeometry.volumeMutedGlyph,
+            LegacyGlyphGeometry.brightnessGlyph,
+        ] {
             let scaled = LegacyGlyphGeometry.scaled(glyph, toFit: rect)
             XCTAssertGreaterThanOrEqual(scaled.designBounds.minX, rect.minX - 0.001)
             XCTAssertGreaterThanOrEqual(scaled.designBounds.minY, rect.minY - 0.001)

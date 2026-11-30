@@ -31,4 +31,12 @@ public protocol AdjustableMetric: AnyObject {
 
     /// 관측 중지. 중복 호출에 안전해야 한다. 다시 시작하면 새로 읽는다.
     func stopObserving()
+
+    /// 음소거 상태. HUD가 빗금친 글리프를 그릴 때 참고한다. 기본값은 false.
+    var isMuted: Bool { get }
+}
+
+public extension AdjustableMetric {
+    /// 음소거 개념이 없는 지표의 기본값.
+    var isMuted: Bool { false }
 }

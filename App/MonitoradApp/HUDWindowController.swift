@@ -32,10 +32,15 @@ final class HUDWindowController {
 
     /// 관측된 지표 변화를 HUD로 표시한다.
     /// 같은 지표가 표시 중이면 패널을 새로 만들지 않고 값만 갱신하고 타이머를 리셋한다.
-    func show(metricID: String, value: Double) {
-        stateMachine.show(metricID: metricID, value: value, duration: durationProvider())
+    func show(metricID: String, value: Double, isMuted: Bool) {
+        stateMachine.show(
+            metricID: metricID,
+            value: value,
+            isMuted: isMuted,
+            duration: durationProvider()
+        )
         currentMetricID = metricID
-        model.update(metricID: metricID, value: value, opacity: 1)
+        model.update(metricID: metricID, value: value, isMuted: isMuted, opacity: 1)
         presentPanelIfNeeded()
         if let screen = targetScreen() {
             let layout = HUDLayout.resolve(visibleFrame: screen.visibleFrame)
@@ -108,13 +113,19 @@ final class HUDWindowController {
             tickTimer?.invalidate()
             tickTimer = nil
             panel?.orderOut(nil)
-            model.update(metricID: state.metricID ?? currentMetricID ?? "", value: state.value, opacity: 0)
+            model.update(
+                metricID: state.metricID ?? currentMetricID ?? "",
+                value: state.value,
+                isMuted: state.isMuted,
+                opacity: 0
+            )
             currentMetricID = nil
             return
         }
         model.update(
             metricID: state.metricID ?? currentMetricID ?? "",
             value: state.value,
+            isMuted: state.isMuted,
             opacity: 1 - state.fadeProgress
         )
     }

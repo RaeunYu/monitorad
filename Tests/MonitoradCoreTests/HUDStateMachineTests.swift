@@ -133,6 +133,29 @@ final class HUDStateMachineTests: XCTestCase {
         XCTAssertEqual(machine.state.visibility, .hidden)
     }
 
+    func testMuteStateIsTrackedAcrossUpdatesAndFade() {
+        machine.show(metricID: "volume", value: 0, isMuted: true, duration: 1.0)
+        XCTAssertEqual(machine.state.visibility, .visible)
+        XCTAssertTrue(machine.state.isMuted)
+        XCTAssertEqual(machine.state.value, 0, accuracy: 0.0001)
+
+        // 음소거 해제 입력은 같은 패널에서 값과 mute 상태만 갱신한다.
+        machine.show(metricID: "volume", value: 0.4, isMuted: false, duration: 1.0)
+        XCTAssertEqual(machine.state.visibility, .visible)
+        XCTAssertFalse(machine.state.isMuted)
+        XCTAssertEqual(machine.state.value, 0.4, accuracy: 0.0001)
+
+        clock.advance(by: 1.0)
+        machine.tick()
+        XCTAssertEqual(machine.state.visibility, .fading)
+        XCTAssertFalse(machine.state.isMuted)
+
+        clock.advance(by: 0.25)
+        machine.tick()
+        XCTAssertEqual(machine.state.visibility, .hidden)
+        XCTAssertFalse(machine.state.isMuted)
+    }
+
     func testValueIsClampedToUnitRange() {
         machine.show(metricID: "volume", value: 1.7, duration: 1.0)
         XCTAssertEqual(machine.state.value, 1.0, accuracy: 0.0001)

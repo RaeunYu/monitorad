@@ -86,3 +86,34 @@ public final class SystemVolumeMetric: AdjustableMetric {
         onChange?(value)
     }
 }
+
+// MARK: - replacement 모드 제어
+
+extension SystemVolumeMetric: VolumeControl {
+    public var isAdjustable: Bool {
+        availability.isAvailable && audioClient.canControl
+    }
+
+    public func currentVolume() -> Double? {
+        guard case let .value(volume, _) = audioClient.currentState() else { return nil }
+        return min(max(volume, 0), 1)
+    }
+
+    public func currentMuteState() -> Bool? {
+        guard case let .value(_, isMuted) = audioClient.currentState() else { return nil }
+        return isMuted
+    }
+
+    @discardableResult
+    public func setVolume(_ value: Double) -> Bool {
+        audioClient.setVolume(min(max(value, 0), 1))
+    }
+
+    @discardableResult
+    public func setMuted(_ muted: Bool) -> Bool {
+        guard audioClient.setMuted(muted) else { return false }
+        // 리스너 콜백이 늦게 와도 연속 mute 토글이 정확하도록 캐시를 즉시 맞춘다.
+        isMuted = muted
+        return true
+    }
+}

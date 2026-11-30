@@ -19,6 +19,20 @@ public protocol AudioOutputClient: AnyObject {
     func startObserving(_ handler: @escaping () -> Void)
     /// 변경 관측 중지. 중복 호출에 안전하다.
     func stopObserving()
+
+    /// 값을 쓸 수 있는 클라이언트인지. 기본값은 false(읽기 전용 목업).
+    var canControl: Bool { get }
+    /// 절대 볼륨(0...1) 쓰기. 성공 여부를 반환한다.
+    func setVolume(_ value: Double) -> Bool
+    /// 음소거 상태 쓰기. 성공 여부를 반환한다.
+    func setMuted(_ muted: Bool) -> Bool
+}
+
+/// 읽기 전용 클라이언트를 위한 기본 구현(쓰기 불가).
+public extension AudioOutputClient {
+    var canControl: Bool { false }
+    func setVolume(_ value: Double) -> Bool { false }
+    func setMuted(_ muted: Bool) -> Bool { false }
 }
 
 /// 엘리먼트별 읽기 결과에서 표시 값을 고르는 순수 규칙.
@@ -94,6 +108,9 @@ public final class CoreAudioOutputClient: AudioOutputClient {
             stopObserving()
         }
     }
+
+    /// CoreAudio로 볼륨/음소거를 쓸 수 있다.
+    public var canControl: Bool { true }
 
     // MARK: - AudioOutputClient
 
@@ -280,5 +297,57 @@ public final class CoreAudioOutputClient: AudioOutputClient {
         let status = AudioObjectGetPropertyData(device, &address, 0, nil, &size, &mute)
         guard status == noErr else { return nil }
         return mute != 0
+    }
+
+    // MARK: - 값 쓰기(replacement 모드)
+
+    public func setVolume(_ value: Double) -> Bool {
+        guard let device = defaultOutputDevice() else { return false }
+        let scalar = Float32(min(max(value, 0), 1))
+        var didSet = false
+        for element in Self.elements {
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyVolumeScalar,
+                mScope: kAudioObjectPropertyScopeOutput,
+                mElement: element
+            )
+            guard AudioObjectHasProperty(device, &address) else { continue }
+            var mutableScalar = scalar
+            let status = AudioObjectSetPropertyData(
+                device,
+                &address,
+                0,
+                nil,
+                UInt32(MemoryLayout<Float32>.size),
+                &mutableScalar
+            )
+            didSet = didSet || status == noErr
+        }
+        return didSet
+    }
+
+    public func setMuted(_ muted: Bool) -> Bool {
+        guard let device = defaultOutputDevice() else { return false }
+        let flag = UInt32(muted ? 1 : 0)
+        var didSet = false
+        for element in Self.elements {
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyMute,
+                mScope: kAudioObjectPropertyScopeOutput,
+                mElement: element
+            )
+            guard AudioObjectHasProperty(device, &address) else { continue }
+            var mutableFlag = flag
+            let status = AudioObjectSetPropertyData(
+                device,
+                &address,
+                0,
+                nil,
+                UInt32(MemoryLayout<UInt32>.size),
+                &mutableFlag
+            )
+            didSet = didSet || status == noErr
+        }
+        return didSet
     }
 }

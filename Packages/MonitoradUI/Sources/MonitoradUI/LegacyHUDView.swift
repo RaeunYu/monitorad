@@ -7,17 +7,26 @@ import SwiftUI
 /// 이 뷰는 정해진 좌표에 그리기만 하며 값 애니메이션은 넣지 않는다(즉시 갱신).
 public struct LegacyHUDView: View {
     @ObservedObject private var model: LegacyHUDModel
+    @Environment(\.colorScheme) private var colorScheme
     private let layout = HUDLayout.cardContent
 
     public init(model: LegacyHUDModel) {
         self.model = model
     }
 
+    /// 카드 배경. SwiftUI 재질(Material)의 경계 하이라이트가 테두리 선처럼 보이는 문제가 있어
+    /// 블러 없는 반투명 단색을 쓴다. 카드 크롭·모서리·글리프·블록·색 정책은 그대로 유지한다.
+    private var cardFill: Color {
+        colorScheme == .dark
+            ? Color(red: 0.10, green: 0.10, blue: 0.11).opacity(0.82)
+            : Color(red: 0.97, green: 0.97, blue: 0.98).opacity(0.88)
+    }
+
     public var body: some View {
         ZStack {
-            // 테두리 오버레이 없음(border: none). 머티리얼과 패널 그림자만 사용한다.
+            // 테두리 오버레이 없음(border: none). 반투명 배경만 사용한다.
             RoundedRectangle(cornerRadius: HUDLayout.cornerRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
+                .fill(cardFill)
             Canvas { context, _ in
                 drawGlyph(in: context)
                 drawBlocks(in: context)

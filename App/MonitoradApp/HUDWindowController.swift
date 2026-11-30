@@ -73,7 +73,8 @@ final class HUDWindowController {
         )
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        // 카드 경계에 그림자/광晕이 남아 테두리처럼 보이는 문제를 막기 위해 그림자를 끈다.
+        panel.hasShadow = false
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.ignoresMouseEvents = true

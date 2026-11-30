@@ -91,6 +91,24 @@ final class SystemVolumeMetricTests: XCTestCase {
         XCTAssertEqual(metric.value, 0.4, accuracy: 0.0001)
     }
 
+    func testMuteToggleAtZeroVolumeNotifiesChange() {
+        // 볼륨이 0이라 값은 그대로지만 mute 상태가 바뀌므로 HUD 갱신 콜백이 발생해야 한다.
+        let client = MockAudioOutputClient(state: .value(volume: 0, isMuted: false))
+        let metric = SystemVolumeMetric(audioClient: client)
+        metric.startObserving()
+        var received: [Double] = []
+        metric.onChange = { received.append($0) }
+
+        client.emitChange(to: .value(volume: 0, isMuted: true))
+        XCTAssertTrue(metric.isMuted)
+        XCTAssertEqual(metric.value, 0, accuracy: 0.0001)
+        XCTAssertEqual(received.count, 1)
+
+        client.emitChange(to: .value(volume: 0, isMuted: false))
+        XCTAssertFalse(metric.isMuted)
+        XCTAssertEqual(received.count, 2)
+    }
+
     func testUnavailableDeviceClearsMutedState() {
         let client = MockAudioOutputClient(state: .noOutputDevice)
         let metric = SystemVolumeMetric(audioClient: client)

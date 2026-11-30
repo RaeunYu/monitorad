@@ -21,6 +21,7 @@ public final class SystemVolumeMetric: AdjustableMetric {
     private var observing = false
     private var lastNotifiedValue: Double?
     private var lastNotifiedAvailability: MetricAvailability?
+    private var lastNotifiedIsMuted: Bool?
 
     public init(audioClient: AudioOutputClient = CoreAudioOutputClient()) {
         self.audioClient = audioClient
@@ -48,6 +49,7 @@ public final class SystemVolumeMetric: AdjustableMetric {
         audioClient.stopObserving()
         lastNotifiedValue = nil
         lastNotifiedAvailability = nil
+        lastNotifiedIsMuted = nil
     }
 
     // MARK: - 값 반영
@@ -73,9 +75,14 @@ public final class SystemVolumeMetric: AdjustableMetric {
     }
 
     private func notifyIfNeeded() {
-        guard lastNotifiedValue != value || lastNotifiedAvailability != availability else { return }
+        // 볼륨 0에서 mute/unmute만 바뀌어도 HUD 글리프가 달라지므로 isMuted도 변경 감지 키에 포함한다.
+        guard lastNotifiedValue != value
+            || lastNotifiedAvailability != availability
+            || lastNotifiedIsMuted != isMuted
+        else { return }
         lastNotifiedValue = value
         lastNotifiedAvailability = availability
+        lastNotifiedIsMuted = isMuted
         onChange?(value)
     }
 }

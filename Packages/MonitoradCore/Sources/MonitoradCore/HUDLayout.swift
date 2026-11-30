@@ -25,8 +25,8 @@ public struct HUDLayout: Equatable {
     public static let iconSize: CGFloat = 80
     /// 글리프 불투명도(0...1).
     public static let iconOpacity: Double = 0.7
-    /// 화면 visibleFrame 하단에서 카드까지의 여백(pt).
-    public static let bottomMargin: CGFloat = 60
+    /// 화면 visibleFrame 하단에서 카드까지의 여백(pt). 메뉴바 기준 약 2칸(≈40pt) 상향한 값.
+    public static let bottomMargin: CGFloat = 100
 
     /// 화면 좌표계(AppKit, y-up)의 카드 프레임.
     public let cardFrame: CGRect
@@ -34,13 +34,22 @@ public struct HUDLayout: Equatable {
     public let iconZoneFrame: CGRect
     /// 카드 로컬 좌표계의 미터 존.
     public let barZoneFrame: CGRect
+    /// 카드 로컬 좌표계의 글리프 프레임(80×80, 아이콘 존 세로 중앙).
+    public let iconFrame: CGRect
     /// 카드 로컬 좌표계의 16개 블록 프레임(왼쪽부터).
     public let blockFrames: [CGRect]
 
-    public init(cardFrame: CGRect, iconZoneFrame: CGRect, barZoneFrame: CGRect, blockFrames: [CGRect]) {
+    public init(
+        cardFrame: CGRect,
+        iconZoneFrame: CGRect,
+        barZoneFrame: CGRect,
+        iconFrame: CGRect,
+        blockFrames: [CGRect]
+    ) {
         self.cardFrame = cardFrame
         self.iconZoneFrame = iconZoneFrame
         self.barZoneFrame = barZoneFrame
+        self.iconFrame = iconFrame
         self.blockFrames = blockFrames
     }
 
@@ -67,9 +76,11 @@ public struct HUDLayout: Equatable {
         return Int((clamped * Double(blockCount)).rounded())
     }
 
-    /// 카드 콘텐츠 배치를 계산한다. 카드 상하 여백 10pt + 아이콘 존 100pt + 미터 존 80pt = 200pt.
+    /// 카드 콘텐츠 배치를 계산한다.
+    /// 카드 상단 여백 20pt + 아이콘 존 100pt + 미터 존 80pt = 카드 200pt.
+    /// 아이콘은 아이콘 존(하단 미터 존 제외)의 세로 중앙에 놓는다.
     private init(cardFrame: CGRect, contentOf size: CGSize) {
-        let verticalPadding: CGFloat = 10
+        let verticalPadding: CGFloat = 20
         let iconZone = CGRect(
             x: 0,
             y: verticalPadding,
@@ -81,6 +92,12 @@ public struct HUDLayout: Equatable {
             y: verticalPadding + Self.iconZoneHeight,
             width: size.width,
             height: Self.barZoneHeight
+        )
+        let iconFrame = CGRect(
+            x: (size.width - Self.iconSize) / 2,
+            y: iconZone.midY - Self.iconSize / 2,
+            width: Self.iconSize,
+            height: Self.iconSize
         )
 
         let rowWidth = CGFloat(Self.blockCount) * Self.blockSize
@@ -100,6 +117,7 @@ public struct HUDLayout: Equatable {
             cardFrame: cardFrame,
             iconZoneFrame: iconZone,
             barZoneFrame: barZone,
+            iconFrame: iconFrame,
             blockFrames: blocks
         )
     }

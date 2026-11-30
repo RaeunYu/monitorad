@@ -8,7 +8,7 @@ final class HUDLayoutTests: XCTestCase {
         let visibleFrame = CGRect(x: 0, y: 0, width: 1440, height: 900)
         let layout = HUDLayout.resolve(visibleFrame: visibleFrame)
 
-        XCTAssertEqual(layout.cardFrame, CGRect(x: 620, y: 60, width: 200, height: 200))
+        XCTAssertEqual(layout.cardFrame, CGRect(x: 620, y: 100, width: 200, height: 200))
         XCTAssertEqual(layout.cardFrame.midX, visibleFrame.midX)
         XCTAssertEqual(layout.cardFrame.minY, visibleFrame.minY + HUDLayout.bottomMargin)
     }
@@ -18,7 +18,7 @@ final class HUDLayoutTests: XCTestCase {
         let visibleFrame = CGRect(x: 0, y: 50, width: 1440, height: 850)
         let layout = HUDLayout.resolve(visibleFrame: visibleFrame)
 
-        XCTAssertEqual(layout.cardFrame.minY, 110)
+        XCTAssertEqual(layout.cardFrame.minY, 150)
         XCTAssertTrue(visibleFrame.contains(layout.cardFrame))
     }
 
@@ -76,5 +76,37 @@ final class HUDLayoutTests: XCTestCase {
         XCTAssertEqual(HUDLayout.cornerRadius, 16)
         XCTAssertEqual(HUDLayout.iconSize, 80)
         XCTAssertEqual(HUDLayout.iconOpacity, 0.7, accuracy: 0.0001)
+    }
+
+    func testBottomMarginIsRaisedAboveMenuBar() {
+        // 메뉴바 기준 약 2칸(≈40pt) 상향한 값.
+        XCTAssertEqual(HUDLayout.bottomMargin, 100)
+    }
+
+    func testIconFrameIsCenteredInIconZone() {
+        let layout = HUDLayout.cardContent
+
+        XCTAssertEqual(layout.iconFrame.size, CGSize(width: 80, height: 80))
+        XCTAssertEqual(layout.iconFrame.midX, layout.iconZoneFrame.midX, accuracy: 0.5)
+        XCTAssertEqual(layout.iconFrame.midY, layout.iconZoneFrame.midY, accuracy: 0.5)
+    }
+
+    func testRenderedGlyphBBoxIsCenteredInIconZone() {
+        let layout = HUDLayout.cardContent
+
+        for glyph in [
+            LegacyGlyphGeometry.volumeGlyph,
+            LegacyGlyphGeometry.brightnessGlyph,
+        ] {
+            let scaled = LegacyGlyphGeometry.scaled(glyph, toFit: layout.iconFrame)
+
+            // 렌더 bbox 중심 = 아이콘 프레임 중심 = 아이콘 존 세로 중앙 (±0.5pt).
+            XCTAssertEqual(scaled.designBounds.midX, layout.iconFrame.midX, accuracy: 0.5)
+            XCTAssertEqual(scaled.designBounds.midY, layout.iconFrame.midY, accuracy: 0.5)
+            XCTAssertEqual(scaled.designBounds.midX, layout.iconZoneFrame.midX, accuracy: 0.5)
+            XCTAssertEqual(scaled.designBounds.midY, layout.iconZoneFrame.midY, accuracy: 0.5)
+            XCTAssertGreaterThanOrEqual(scaled.designBounds.minY, layout.iconFrame.minY - 0.001)
+            XCTAssertLessThanOrEqual(scaled.designBounds.maxY, layout.iconFrame.maxY + 0.001)
+        }
     }
 }

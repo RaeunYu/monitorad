@@ -33,6 +33,7 @@ public struct IndicatorView: View {
                         RingView(
                             progress: ring.value,
                             tint: Color(ring.tint),
+                            glyphTint: Color(ring.glyphTint),
                             symbolName: ring.symbolName,
                             diameter: layout.ringDiameter,
                             lineWidth: max(2.0, layout.ringDiameter * 0.13)

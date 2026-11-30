@@ -71,4 +71,16 @@ final class IndicatorPresentationTests: XCTestCase {
 
         XCTAssertEqual(presentation.rings.map(\.value), [1.0, 0.0])
     }
+
+    func testAllRingsUseIndicatorPaletteRegardlessOfMetricTint() {
+        let metrics = makeMetrics(values: [0.2, 0.5, 0.8])
+
+        let presentation = IndicatorPresentation.resolve(selectedMetrics: metrics)
+
+        // 지표별 파랑/주황 대신 단일 초록 링, 흰 글리프를 쓴다.
+        XCTAssertTrue(presentation.rings.allSatisfy { $0.tint == IndicatorPalette.ringGreen })
+        XCTAssertTrue(presentation.rings.allSatisfy { $0.glyphTint == IndicatorPalette.glyphWhite })
+        // 목업 지표의 개별 tint와 달라야 override가 실제로 적용된 것이다.
+        XCTAssertTrue(presentation.rings.allSatisfy { $0.tint != metrics[0].tint })
+    }
 }

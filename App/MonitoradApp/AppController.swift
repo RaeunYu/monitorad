@@ -257,14 +257,26 @@ final class AppController {
         guard let mediaKeyTap else { return }
         let shouldReplace = settingsStore.settings.replacementEnabled && AccessibilityPermission.isTrusted
 
-        if shouldReplace {
+        guard shouldReplace else {
             if mediaKeyTap.isRunning {
-                mediaKeyTap.revalidate()
-            } else if !mediaKeyTap.start() {
-                popoverModel.statusMessage = String(localized: "popover.replacementFailed")
+                mediaKeyTap.stop()
             }
-        } else if mediaKeyTap.isRunning {
-            mediaKeyTap.stop()
+            return
+        }
+
+        if mediaKeyTap.isRunning {
+            mediaKeyTap.revalidate()
+            // 슬립/웨이크·디스플레이 변경 후 포트가 무효화됐다면 재활성화만으로는 복구되지 않으므로
+            // stop + start로 재설치한다.
+            guard mediaKeyTap.isValid else {
+                mediaKeyTap.stop()
+                if !mediaKeyTap.start() {
+                    popoverModel.statusMessage = String(localized: "popover.replacementFailed")
+                }
+                return
+            }
+        } else if !mediaKeyTap.start() {
+            popoverModel.statusMessage = String(localized: "popover.replacementFailed")
         }
     }
 
@@ -280,6 +292,7 @@ final class AppController {
     }
 
     /// CGEventTap 콜백. true를 반환하면 이벤트를 소비해 시스템 HUD가 뜨지 않는다.
+    /// 값 쓰기/제어 실패 시에는 false를 반환해 키 이벤트를 시스템에 통과시킨다(시스템 HUD·키 동작 유지).
     private func handleMediaKeyCommand(_ command: MediaKeyCommand) -> Bool {
         switch ReplacementDecision.action(for: command, context: replacementContext()) {
         case .passThrough:
@@ -287,41 +300,25 @@ final class AppController {
         case .consumeOnly:
             return true
         case let .consume(operation):
-            performReplacementOperation(operation)
-            return true
-        }
-    }
-
-    /// replacement 동작을 수행하고 같은 legacy HUD 패널에 새 값을 즉시 반영한다.
-    private func performReplacementOperation(_ operation: ReplacementDecision.Operation) {
-        switch operation {
-        case let .adjust(metricID, delta):
-            if metricID == MetricID.volume {
-                guard let control = registry.metric(id: metricID) as? VolumeControl else { return }
-                let wasMuted = control.isMuted
-                if wasMuted {
-                    _ = control.setMuted(false)
-                }
-                let current = wasMuted ? 0 : (registry.metric(id: metricID)?.value ?? 0)
-                let target = MetricValueStep.adjusted(current, delta: delta)
-                guard control.setVolume(target) else { return }
-                hudController.show(metricID: metricID, value: target, isMuted: false)
-            } else if metricID == MetricID.displayBrightness {
-                guard let control = registry.metric(id: metricID) as? BrightnessControl else { return }
-                let current = registry.metric(id: metricID)?.value ?? 0
-                let target = MetricValueStep.adjusted(current, delta: delta)
-                guard control.setBrightness(target) else { return }
-                hudController.show(metricID: metricID, value: target, isMuted: false)
+            let volumeMetric = registry.metric(id: MetricID.volume)
+            let brightnessMetric = registry.metric(id: MetricID.displayBrightness)
+            let result = ReplacementExecutor.execute(
+                operation,
+                volumeControl: volumeMetric as? VolumeControl,
+                brightnessControl: brightnessMetric as? BrightnessControl,
+                cachedVolume: volumeMetric?.value ?? 0,
+                cachedBrightness: brightnessMetric?.value ?? 0
+            )
+            guard result.succeeded, let hudMetricID = result.hudMetricID else {
+                // 실패 시 이벤트를 소비하지 않는다 → 시스템이 키를 처리해 HUD/볼륨이 계속 동작.
+                return false
             }
-
-        case let .toggleMute(metricID):
-            guard metricID == MetricID.volume,
-                  let control = registry.metric(id: metricID) as? VolumeControl
-            else { return }
-            let newMuted = MetricValueStep.toggledMute(control.isMuted)
-            guard control.setMuted(newMuted) else { return }
-            let value = newMuted ? 0 : (registry.metric(id: metricID)?.value ?? 0)
-            hudController.show(metricID: metricID, value: value, isMuted: newMuted)
+            hudController.show(
+                metricID: hudMetricID,
+                value: result.hudValue,
+                isMuted: result.hudIsMuted
+            )
+            return true
         }
     }
 

@@ -7,6 +7,11 @@ import MonitoradCore
 ///
 /// 콜백이 true를 반환하면 이벤트를 소비해(반환 nil) 시스템 HUD가 뜨지 않게 한다.
 /// tap 생성 실패·비활성화 시 이벤트는 그대로 통과시켜 시스템 HUD가 계속 동작한다.
+///
+/// 알려진 한계(동작 변경 없음): 일부 환경/보안 설정에서는 session tap(또는 HID 폴백)이
+/// 생성에 성공해도 미디어 키 이벤트가 전달되지 않는 "조용한 실패"가 있을 수 있다.
+/// 이 경우를 코드로 감지할 수 없으므로 실제 미디어 키 수신 여부는 실기기에서 확인해야 한다.
+/// (수용 기준: 권한 허용 후 실키 검증 절차로 확인)
 final class MediaKeyEventTap {
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
@@ -23,6 +28,12 @@ final class MediaKeyEventTap {
 
     var isRunning: Bool {
         eventTap != nil
+    }
+
+    /// tap 포트가 유효하고 활성인지. 슬립/웨이크·디스플레이 변경 후 재설치 판단에 쓴다.
+    var isValid: Bool {
+        guard let eventTap else { return false }
+        return CFMachPortIsValid(eventTap) && CGEvent.tapIsEnabled(tap: eventTap)
     }
 
     /// tap을 설치한다. 이미 설치돼 있으면 아무것도 하지 않고 true.
@@ -68,10 +79,14 @@ final class MediaKeyEventTap {
     func stop() {
         if let runLoopSource {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
+            // 소스도 무효화해 run loop가 해제된 소스를 참조하지 않게 한다.
+            CFRunLoopSourceInvalidate(runLoopSource)
         }
         runLoopSource = nil
         if let eventTap {
             CGEvent.tapEnable(tap: eventTap, enable: false)
+            // 포트를 무효화한 뒤 참조를 놓아 누수를 막는다.
+            CFMachPortInvalidate(eventTap)
         }
         eventTap = nil
     }

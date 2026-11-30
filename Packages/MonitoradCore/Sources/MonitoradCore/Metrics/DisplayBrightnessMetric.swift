@@ -136,3 +136,26 @@ public final class DisplayBrightnessMetric: AdjustableMetric, AdjustableMetricCa
         onChange?(value)
     }
 }
+
+// MARK: - replacement 모드 제어
+
+extension DisplayBrightnessMetric: BrightnessControl {
+    public var isAdjustable: Bool {
+        availability.isAvailable && dataSource.canControl && selectedBuiltInDisplayID() != nil
+    }
+
+    @discardableResult
+    public func setBrightness(_ value: Double) -> Bool {
+        guard let displayID = selectedBuiltInDisplayID() else { return false }
+        return dataSource.setBrightness(min(max(value, 0), 1), for: displayID)
+    }
+
+    /// replacement 시 밝기를 쓸 대상(활성 내장 디스플레이).
+    private func selectedBuiltInDisplayID() -> CGDirectDisplayID? {
+        let displayInfo = dataSource.displayInfo()
+        return BuiltInDisplaySelection.preferredDisplayID(
+            activeDisplayIDs: displayInfo.activeDisplayIDs,
+            builtInDisplayIDs: displayInfo.builtInDisplayIDs
+        )
+    }
+}

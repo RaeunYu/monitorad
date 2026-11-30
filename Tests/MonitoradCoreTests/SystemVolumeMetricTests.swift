@@ -7,6 +7,22 @@ final class MockAudioOutputClient: AudioOutputClient {
     private(set) var startObservingsCount = 0
     private(set) var stopObservingCount = 0
     private var changeHandler: (() -> Void)?
+    /// 쓰기 가능한 클라이언트인지(기본 false).
+    var controlAvailable = false
+    private(set) var writtenVolumes: [Double] = []
+    private(set) var writtenMuteStates: [Bool] = []
+
+    var canControl: Bool { controlAvailable }
+
+    func setVolume(_ value: Double) -> Bool {
+        writtenVolumes.append(value)
+        return controlAvailable
+    }
+
+    func setMuted(_ muted: Bool) -> Bool {
+        writtenMuteStates.append(muted)
+        return controlAvailable
+    }
 
     init(state: AudioOutputState) {
         self.state = state
@@ -113,6 +129,27 @@ final class SystemVolumeMetricTests: XCTestCase {
         let client = MockAudioOutputClient(state: .noOutputDevice)
         let metric = SystemVolumeMetric(audioClient: client)
         XCTAssertFalse(metric.isMuted)
+    }
+
+    func testVolumeControlForwardsWrites() {
+        let client = MockAudioOutputClient(state: .value(volume: 0.4, isMuted: false))
+        client.controlAvailable = true
+        let metric = SystemVolumeMetric(audioClient: client)
+
+        XCTAssertTrue(metric.isAdjustable)
+        XCTAssertTrue(metric.setVolume(0.5))
+        XCTAssertTrue(metric.setMuted(true))
+        XCTAssertEqual(client.writtenVolumes, [0.5])
+        XCTAssertEqual(client.writtenMuteStates, [true])
+    }
+
+    func testReadOnlyAudioClientIsNotAdjustable() {
+        let client = MockAudioOutputClient(state: .value(volume: 0.4, isMuted: false))
+        let metric = SystemVolumeMetric(audioClient: client)
+
+        XCTAssertFalse(metric.isAdjustable)
+        XCTAssertFalse(metric.setVolume(0.5))
+        XCTAssertFalse(metric.setMuted(true))
     }
 
     func testClientChangeNotifiesMetric() {

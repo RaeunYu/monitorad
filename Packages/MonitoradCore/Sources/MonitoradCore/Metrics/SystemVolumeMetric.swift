@@ -86,3 +86,21 @@ public final class SystemVolumeMetric: AdjustableMetric {
         onChange?(value)
     }
 }
+
+// MARK: - replacement 모드 제어
+
+extension SystemVolumeMetric: VolumeControl {
+    public var isAdjustable: Bool {
+        availability.isAvailable && audioClient.canControl
+    }
+
+    @discardableResult
+    public func setVolume(_ value: Double) -> Bool {
+        audioClient.setVolume(min(max(value, 0), 1))
+    }
+
+    @discardableResult
+    public func setMuted(_ muted: Bool) -> Bool {
+        audioClient.setMuted(muted)
+    }
+}

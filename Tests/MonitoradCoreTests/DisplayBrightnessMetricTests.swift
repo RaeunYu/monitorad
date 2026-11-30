@@ -7,6 +7,18 @@ final class MockDisplayBrightnessDataSource: DisplayBrightnessDataSource {
     var displayInfoResult: DisplayInfo
     var readResult: Result<Double, DisplayBrightnessDataSourceError>
     private(set) var requestedDisplayIDs: [CGDirectDisplayID] = []
+    /// 쓰기 가능한 데이터 소스인지(기본 false).
+    var controlAvailable = false
+    private(set) var writtenBrightnesses: [Double] = []
+    private(set) var writtenDisplayIDs: [CGDirectDisplayID] = []
+
+    var canControl: Bool { controlAvailable }
+
+    func setBrightness(_ value: Double, for displayID: CGDirectDisplayID) -> Bool {
+        writtenBrightnesses.append(value)
+        writtenDisplayIDs.append(displayID)
+        return true
+    }
 
     init(
         displayInfoResult: DisplayInfo,
@@ -112,6 +124,41 @@ final class DisplayBrightnessMetricTests: XCTestCase {
         XCTAssertEqual(metric.currentPollInterval, 0.1, accuracy: 0.0001)
         metric.updatePollingSelection(isSelected: false)
         XCTAssertEqual(metric.currentPollInterval, 0.4, accuracy: 0.0001)
+    }
+
+    func testBrightnessControlForwardsWriteToBuiltInDisplay() {
+        let source = MockDisplayBrightnessDataSource(
+            displayInfoResult: builtInDisplayInfo(),
+            readResult: .success(0.4)
+        )
+        source.controlAvailable = true
+        let metric = DisplayBrightnessMetric(dataSource: source)
+
+        XCTAssertTrue(metric.isAdjustable)
+        XCTAssertTrue(metric.setBrightness(0.6))
+        XCTAssertEqual(source.writtenBrightnesses.last ?? 0, 0.6, accuracy: 0.0001)
+        XCTAssertEqual(source.writtenDisplayIDs.last, builtInDisplayID)
+    }
+
+    func testBrightnessControlRequiresSetterAndBuiltInDisplay() {
+        let readOnlySource = MockDisplayBrightnessDataSource(
+            displayInfoResult: builtInDisplayInfo(),
+            readResult: .success(0.4)
+        )
+        XCTAssertFalse(DisplayBrightnessMetric(dataSource: readOnlySource).isAdjustable)
+
+        let externalOnlySource = MockDisplayBrightnessDataSource(
+            displayInfoResult: DisplayInfo(
+                activeDisplayIDs: [externalDisplayID],
+                builtInDisplayIDs: []
+            ),
+            readResult: .success(0.4)
+        )
+        externalOnlySource.controlAvailable = true
+        let externalMetric = DisplayBrightnessMetric(dataSource: externalOnlySource)
+        XCTAssertFalse(externalMetric.isAdjustable)
+        XCTAssertFalse(externalMetric.setBrightness(0.5))
+        XCTAssertTrue(externalOnlySource.writtenBrightnesses.isEmpty)
     }
 
     func testStartAndStopObservingAreIdempotent() {

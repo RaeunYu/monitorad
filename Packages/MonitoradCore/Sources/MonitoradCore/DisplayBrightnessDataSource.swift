@@ -5,6 +5,9 @@ import Foundation
 /// `DisplayServicesGetBrightness(displayID, float *brightness) -> kern_return_t` 시그니처.
 public typealias DisplayBrightnessFunction = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
 
+/// `DisplayServicesSetBrightness(displayID, float brightness) -> kern_return_t` 시그니처.
+public typealias DisplayBrightnessSetterFunction = @convention(c) (CGDirectDisplayID, Float) -> Int32
+
 /// 밝기 데이터 소스 오류. 사용자에게 보여 줄 사유 문구는 지표가 매핑한다.
 public enum DisplayBrightnessDataSourceError: Error, Equatable {
     /// DisplayServices 프레임워크를 불러오지 못했다.
@@ -34,6 +37,16 @@ public protocol DisplayBrightnessDataSource: AnyObject {
     func displayInfo() -> DisplayInfo
     /// 지정한 디스플레이의 밝기(0...1). 실패하면 사유를 던진다.
     func readBrightness(from displayID: CGDirectDisplayID) throws -> Double
+    /// 값을 쓸 수 있는 데이터 소스인지. 기본값은 false(읽기 전용 목업).
+    var canControl: Bool { get }
+    /// 지정한 디스플레이의 밝기(0...1) 쓰기. 성공 여부를 반환한다.
+    func setBrightness(_ value: Double, for displayID: CGDirectDisplayID) -> Bool
+}
+
+/// 읽기 전용 데이터 소스를 위한 기본 구현(쓰기 불가).
+public extension DisplayBrightnessDataSource {
+    var canControl: Bool { false }
+    func setBrightness(_ value: Double, for displayID: CGDirectDisplayID) -> Bool { false }
 }
 
 /// 프로덕션 구현. private framework DisplayServices를 로드해 밝기를 읽는다.
@@ -46,8 +59,10 @@ public final class DisplayServicesBrightnessDataSource: DisplayBrightnessDataSou
 
     public static let defaultFrameworkPath = "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices"
     public static let brightnessSymbolName = "DisplayServicesGetBrightness"
+    public static let brightnessSetterSymbolName = "DisplayServicesSetBrightness"
 
     private let brightnessFunction: DisplayBrightnessFunction?
+    private let setterFunction: DisplayBrightnessSetterFunction?
     private let loadError: DisplayBrightnessDataSourceError?
 
     /// 프로덕션 기본값: dlopen/dlsym으로 실제 프레임워크를 로드한다.
@@ -72,16 +87,21 @@ public final class DisplayServicesBrightnessDataSource: DisplayBrightnessDataSou
     ) {
         guard let handle = frameworkLoader(frameworkPath) else {
             brightnessFunction = nil
+            setterFunction = nil
             let format = LocalizedStrings.localized("metric.brightness.frameworkUnavailable", fallback: "DisplayServices를 불러올 수 없습니다(%@)")
             loadError = .frameworkUnavailable(reason: String(format: format, frameworkErrorDescription()))
             return
         }
         guard let symbol = symbolResolver(handle, Self.brightnessSymbolName) else {
             brightnessFunction = nil
+            setterFunction = nil
             loadError = .symbolUnavailable
             return
         }
         brightnessFunction = unsafeBitCast(symbol, to: DisplayBrightnessFunction.self)
+        setterFunction = symbolResolver(handle, Self.brightnessSetterSymbolName).map {
+            unsafeBitCast($0, to: DisplayBrightnessSetterFunction.self)
+        }
         loadError = nil
     }
 
@@ -114,5 +134,17 @@ public final class DisplayServicesBrightnessDataSource: DisplayBrightnessDataSou
             throw DisplayBrightnessDataSourceError.readFailed
         }
         return min(max(Double(raw), 0), 1)
+    }
+
+    // MARK: - 값 쓰기(replacement 모드)
+
+    public var canControl: Bool {
+        setterFunction != nil
+    }
+
+    public func setBrightness(_ value: Double, for displayID: CGDirectDisplayID) -> Bool {
+        guard let setterFunction else { return false }
+        let scalar = Float(min(max(value, 0), 1))
+        return setterFunction(displayID, scalar) == 0
     }
 }

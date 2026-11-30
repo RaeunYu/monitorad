@@ -53,6 +53,30 @@ final class LegacyGlyphGeometryTests: XCTestCase {
         XCTAssertEqual(glyph.kind, .volumeMuted)
     }
 
+    func testMutedAndUnmutedSpeakerKeepSameScaleAndCenter() {
+        let unmuted = LegacyGlyphGeometry.volumeGlyph
+        let muted = LegacyGlyphGeometry.volumeMutedGlyph
+
+        // 같은 아이콘 기준 영역(designBounds)을 써서 fit 스케일이 같아야 한다.
+        XCTAssertEqual(muted.designBounds, unmuted.designBounds)
+
+        let iconFrame = CGRect(x: 0, y: 0, width: 80, height: 80)
+        let scaledUnmuted = LegacyGlyphGeometry.scaled(unmuted, toFit: iconFrame)
+        let scaledMuted = LegacyGlyphGeometry.scaled(muted, toFit: iconFrame)
+        XCTAssertEqual(scaledMuted.designBounds, scaledUnmuted.designBounds)
+
+        let unmutedFill = scaledUnmuted.fillPaths.reduce(CGRect.null) { $0.union($1.boundingBox) }
+        let mutedFill = scaledMuted.fillPaths.reduce(CGRect.null) { $0.union($1.boundingBox) }
+        // 음소거 시 웨이브가 빠져도 스피커 채움은 같은 크기·중심으로 렌더된다(±0.5pt).
+        XCTAssertEqual(unmutedFill.width, mutedFill.width, accuracy: 0.5)
+        XCTAssertEqual(unmutedFill.height, mutedFill.height, accuracy: 0.5)
+        XCTAssertEqual(unmutedFill.midX, mutedFill.midX, accuracy: 0.5)
+        XCTAssertEqual(unmutedFill.midY, mutedFill.midY, accuracy: 0.5)
+        // 비음소거 기준 스피커 렌더 크기(약 35×51pt)와도 일치.
+        XCTAssertEqual(mutedFill.width, 35.0, accuracy: 1.0)
+        XCTAssertEqual(mutedFill.height, 51.0, accuracy: 1.0)
+    }
+
     func testSpeakerFillMatchesMeasuredSize() {
         let glyph = LegacyGlyphGeometry.volumeGlyph
         let fillBounds = glyph.fillPaths

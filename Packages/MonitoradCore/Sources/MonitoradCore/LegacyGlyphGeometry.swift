@@ -48,10 +48,10 @@ public enum LegacyGlyphGeometry {
 
     /// 음소거 슬래시 선 두께.
     public static let muteSlashStrokeWidth: CGFloat = 5.0
-    /// 음소거 슬래시 시작점(design 좌표, 오른쪽 위).
-    public static let muteSlashStart = CGPoint(x: 52.0, y: 6.0)
-    /// 음소거 슬래시 끝점(design 좌표, 왼쪽 아래).
-    public static let muteSlashEnd = CGPoint(x: 10.0, y: 48.0)
+    /// 음소거 슬래시 시작점. 일반 스피커 글리프(volumeGlyph)와 같은 design 좌표계를 쓴다.
+    public static let muteSlashStart = CGPoint(x: 52.0, y: 14.0)
+    /// 음소거 슬래시 끝점. 일반 스피커 글리프와 같은 design 좌표계를 쓴다.
+    public static let muteSlashEnd = CGPoint(x: 14.0, y: 52.0)
 
     /// 밝기 링 바깥 반지름.
     public static let brightnessRingOuterRadius: CGFloat = 24.0
@@ -164,15 +164,20 @@ public enum LegacyGlyphGeometry {
 
     private static func makeVolumeMutedGlyph() -> Glyph {
         // 음소거: 스피커 + 대각선 슬래시(웨이브 없음).
+        // 웨이브를 빼면 designBounds가 작아져 fit 시 스피커가 확대되는 문제가 있으므로,
+        // 일반 볼륨 글리프와 **같은 채움 좌표와 같은 designBounds**를 그대로 쓴다.
+        // 그래서 muted/unmuted 스피커의 렌더 크기·중심이 동일하다.
+        let volume = makeVolumeGlyph()
         let slash = CGMutablePath()
         slash.move(to: muteSlashStart)
         slash.addLine(to: muteSlashEnd)
 
-        return normalized(
+        return Glyph(
             kind: .volumeMuted,
-            fillPaths: speakerFillPaths(),
+            fillPaths: volume.fillPaths,
             strokePaths: [slash],
-            strokeWidth: muteSlashStrokeWidth
+            strokeWidth: muteSlashStrokeWidth,
+            designBounds: volume.designBounds
         )
     }
 

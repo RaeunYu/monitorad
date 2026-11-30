@@ -11,6 +11,7 @@ public struct ReplacementExecutionResult: Equatable {
     /// HUD에 표시할 음소거 상태(성공 시).
     public let hudIsMuted: Bool
     /// live 값 읽기에 실패해 캐시 값으로 계산했는지(성공 시).
+    /// 진단용 필드다. 현재 소비 경로(AppController)는 이 값을 분기/로그에 쓰지 않는다.
     public let usedCachedValue: Bool
 
     public init(
@@ -69,7 +70,10 @@ public enum ReplacementExecutor {
             guard metricID == MetricID.volume, let control = volumeControl else {
                 return .failure
             }
-            let newMuted = MetricValueStep.toggledMute(control.isMuted)
+            // 리스너 갱신 지연으로 캐시(isMuted)가 stale일 수 있으므로 live mute 상태를 우선한다.
+            let liveMuted = control.currentMuteState()
+            let wasMuted = liveMuted ?? control.isMuted
+            let newMuted = MetricValueStep.toggledMute(wasMuted)
             guard control.setMuted(newMuted) else { return .failure }
             if newMuted {
                 return ReplacementExecutionResult(
@@ -77,17 +81,17 @@ public enum ReplacementExecutor {
                     hudMetricID: metricID,
                     hudValue: 0,
                     hudIsMuted: true,
-                    usedCachedValue: false
+                    usedCachedValue: liveMuted == nil
                 )
             }
-            let live = control.currentVolume()
-            let volume = live ?? MetricValueStep.adjusted(cachedVolume, delta: 0)
+            let liveVolume = control.currentVolume()
+            let volume = liveVolume ?? MetricValueStep.adjusted(cachedVolume, delta: 0)
             return ReplacementExecutionResult(
                 succeeded: true,
                 hudMetricID: metricID,
                 hudValue: volume,
                 hudIsMuted: false,
-                usedCachedValue: live == nil
+                usedCachedValue: liveMuted == nil || liveVolume == nil
             )
         }
     }

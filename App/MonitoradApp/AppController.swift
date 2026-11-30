@@ -265,15 +265,14 @@ final class AppController {
         }
 
         if mediaKeyTap.isRunning {
-            mediaKeyTap.revalidate()
-            // 슬립/웨이크·디스플레이 변경 후 포트가 무효화됐다면 재활성화만으로는 복구되지 않으므로
-            // stop + start로 재설치한다.
-            guard mediaKeyTap.isValid else {
+            // 무효 포트에 tapEnable(=revalidate)을 호출하지 않도록 유효성 검사를 먼저 한다.
+            if mediaKeyTap.isValid {
+                mediaKeyTap.revalidate()
+            } else {
                 mediaKeyTap.stop()
                 if !mediaKeyTap.start() {
                     popoverModel.statusMessage = String(localized: "popover.replacementFailed")
                 }
-                return
             }
         } else if !mediaKeyTap.start() {
             popoverModel.statusMessage = String(localized: "popover.replacementFailed")

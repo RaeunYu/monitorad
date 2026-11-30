@@ -9,6 +9,9 @@ public protocol VolumeControl: AnyObject {
     /// 현재 볼륨(음소거와 무관한 0...1 스칼라). 읽을 수 없으면 nil.
     /// 연타 시 캐시 대신 live 값을 쓰기 위해 매 이벤트마다 조회한다.
     func currentVolume() -> Double?
+    /// 현재 음소거 상태(live). 읽을 수 없으면 nil.
+    /// 리스너 갱신 지연으로 캐시(`isMuted`)가 stale일 수 있어 mute 토글 판단에 우선 사용한다.
+    func currentMuteState() -> Bool?
     /// 절대 볼륨(0...1) 쓰기. 성공 여부를 반환한다.
     @discardableResult
     func setVolume(_ value: Double) -> Bool

@@ -21,7 +21,11 @@ final class MockAudioOutputClient: AudioOutputClient {
 
     func setMuted(_ muted: Bool) -> Bool {
         writtenMuteStates.append(muted)
-        return controlAvailable
+        guard controlAvailable else { return false }
+        if case let .value(volume, _) = state {
+            state = .value(volume: volume, isMuted: muted)
+        }
+        return true
     }
 
     init(state: AudioOutputState) {
@@ -150,6 +154,30 @@ final class SystemVolumeMetricTests: XCTestCase {
         XCTAssertFalse(metric.isAdjustable)
         XCTAssertFalse(metric.setVolume(0.5))
         XCTAssertFalse(metric.setMuted(true))
+    }
+
+    func testSetMutedUpdatesCachedMuteStateImmediately() {
+        // 리스너 콜백 전에도 연속 mute 토글이 정확하도록 setMuted 성공 시 캐시를 즉시 맞춘다.
+        let client = MockAudioOutputClient(state: .value(volume: 0.3, isMuted: false))
+        client.controlAvailable = true
+        let metric = SystemVolumeMetric(audioClient: client)
+        XCTAssertFalse(metric.isMuted)
+
+        XCTAssertTrue(metric.setMuted(true))
+        XCTAssertTrue(metric.isMuted)
+        XCTAssertEqual(metric.currentMuteState(), true)
+
+        XCTAssertTrue(metric.setMuted(false))
+        XCTAssertFalse(metric.isMuted)
+        XCTAssertEqual(metric.currentMuteState(), false)
+        XCTAssertEqual(client.writtenMuteStates, [true, false])
+    }
+
+    func testCurrentMuteStateIsNilWhenDeviceIsUnavailable() {
+        let client = MockAudioOutputClient(state: .noOutputDevice)
+        client.controlAvailable = true
+        let metric = SystemVolumeMetric(audioClient: client)
+        XCTAssertNil(metric.currentMuteState())
     }
 
     func testClientChangeNotifiesMetric() {

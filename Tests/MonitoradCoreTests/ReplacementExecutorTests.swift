@@ -5,6 +5,9 @@ private final class FakeVolumeControl: VolumeControl {
     var isMuted: Bool
     var isAdjustable = true
     var liveVolume: Double?
+    var liveMuteState: Bool?
+    /// true면 리스너 갱신 지연을 흉내내 캐시(isMuted)를 live와 별개로 stale하게 둔다.
+    var keepCachedMutedStale = false
     var setVolumeSucceeds = true
     var setMutedSucceeds = true
     private(set) var writtenVolumes: [Double] = []
@@ -13,10 +16,15 @@ private final class FakeVolumeControl: VolumeControl {
     init(isMuted: Bool = false, liveVolume: Double? = 0.5) {
         self.isMuted = isMuted
         self.liveVolume = liveVolume
+        self.liveMuteState = isMuted
     }
 
     func currentVolume() -> Double? {
         liveVolume
+    }
+
+    func currentMuteState() -> Bool? {
+        liveMuteState
     }
 
     func setVolume(_ value: Double) -> Bool {
@@ -29,7 +37,10 @@ private final class FakeVolumeControl: VolumeControl {
     func setMuted(_ muted: Bool) -> Bool {
         writtenMutes.append(muted)
         guard setMutedSucceeds else { return false }
-        isMuted = muted
+        liveMuteState = muted
+        if !keepCachedMutedStale {
+            isMuted = muted
+        }
         return true
     }
 }
@@ -166,6 +177,55 @@ final class ReplacementExecutorTests: XCTestCase {
         XCTAssertFalse(second.hudIsMuted)
         XCTAssertEqual(second.hudValue, 0.4, accuracy: 0.0001)
         XCTAssertEqual(control.writtenMutes, [true, false])
+    }
+
+    func testConsecutiveMuteTogglesUseLiveStateWhenCachedIsStale() {
+        // 리스너 갱신 지연: 캐시(isMuted)는 false로 stale하지만 live mute만 정확히 바뀌는 fake.
+        let control = FakeVolumeControl(isMuted: false, liveVolume: 0.4)
+        control.keepCachedMutedStale = true
+
+        let first = ReplacementExecutor.execute(
+            .toggleMute(metricID: MetricID.volume),
+            volumeControl: control,
+            brightnessControl: nil,
+            cachedVolume: 0.4,
+            cachedBrightness: 0
+        )
+        // stale 캐시(false)가 아니라 live(false)에서 시작해 mute(true)가 된다.
+        XCTAssertTrue(first.succeeded)
+        XCTAssertTrue(first.hudIsMuted)
+        XCTAssertFalse(first.usedCachedValue)
+        XCTAssertFalse(control.isMuted, "캐시는 리스너 지연으로 stale이어야 한다")
+
+        let second = ReplacementExecutor.execute(
+            .toggleMute(metricID: MetricID.volume),
+            volumeControl: control,
+            brightnessControl: nil,
+            cachedVolume: 0.4,
+            cachedBrightness: 0
+        )
+        // 두 번째 연타는 live(true)에서 시작해 unmute(false)가 된다.
+        XCTAssertTrue(second.succeeded)
+        XCTAssertFalse(second.hudIsMuted)
+        XCTAssertEqual(control.writtenMutes, [true, false])
+    }
+
+    func testMuteToggleFallsBackToCachedStateWhenLiveReadFails() {
+        let control = FakeVolumeControl(isMuted: false, liveVolume: 0.4)
+        control.liveMuteState = nil
+
+        let result = ReplacementExecutor.execute(
+            .toggleMute(metricID: MetricID.volume),
+            volumeControl: control,
+            brightnessControl: nil,
+            cachedVolume: 0.4,
+            cachedBrightness: 0
+        )
+
+        XCTAssertTrue(result.succeeded)
+        XCTAssertTrue(result.hudIsMuted)
+        XCTAssertTrue(result.usedCachedValue)
+        XCTAssertEqual(control.writtenMutes, [true])
     }
 
     func testMuteSetFailureReturnsFailure() {

@@ -12,21 +12,27 @@ final class AppController {
     private let popoverModel: PopoverModel
     private let statusItemController: StatusItemController
     private let popoverController: PopoverController
+    private let hudController: HUDWindowController
     private var refreshWorkItem: DispatchWorkItem?
     private var appActivationObserver: NSObjectProtocol?
+    /// 앱 시작 직후 초기 관측 콜백으로 HUD가 뜨지 않도록 하는 가드.
+    private var isHUDReadyForObservation = false
 
     init() {
         let registry = MetricRegistry.makeDefault()
         let indicatorModel = IndicatorModel()
         let popoverModel = PopoverModel()
 
+        let settingsStore = SettingsStore(knownMetricIDs: registry.ids)
+
         self.registry = registry
-        self.settingsStore = SettingsStore(knownMetricIDs: registry.ids)
+        self.settingsStore = settingsStore
         self.observationCoordinator = MetricObservationCoordinator(registry: registry)
         self.indicatorModel = indicatorModel
         self.popoverModel = popoverModel
         self.statusItemController = StatusItemController(indicatorModel: indicatorModel)
         self.popoverController = PopoverController(model: popoverModel)
+        self.hudController = HUDWindowController(durationProvider: { settingsStore.settings.hudDuration })
     }
 
     // MARK: - 라이프사이클
@@ -39,13 +45,14 @@ final class AppController {
         statusItemController.install { [weak self] in
             self?.togglePopover()
         }
-        observationCoordinator.setChangeHandler { [weak self] _, _ in
+        observationCoordinator.setChangeHandler { [weak self] metricID, value in
             guard let self else { return }
             self.scheduleIndicatorRefresh()
             // 팝오버가 열려 있으면 해제된 지표를 포함한 가용성 사유도 즉시 갱신한다.
             if self.popoverController.isShown {
                 self.refreshPopoverRows()
             }
+            self.showLegacyHUDIfNeeded(metricID: metricID, value: value)
         }
         // 시스템 설정에서 권한을 바꾸고 돌아오면 팝오버 안내 행을 즉시 갱신한다.
         appActivationObserver = NotificationCenter.default.addObserver(
@@ -58,7 +65,10 @@ final class AppController {
         }
         reconcileLaunchAtLogin()
         // 표시 여부와 무관하게 registry의 모든 지표를 관측해 availability를 최신으로 유지한다.
+        // 시작 직후 초기 값 콜백으로 HUD가 뜨지 않도록 시작 구간만 억제한다.
+        isHUDReadyForObservation = false
         observationCoordinator.startObservingAll(selectedMetricIDs: settingsStore.settings.selectedMetricIDs)
+        isHUDReadyForObservation = true
         refreshIndicator()
     }
 
@@ -70,6 +80,7 @@ final class AppController {
             self.appActivationObserver = nil
         }
         popoverController.stop()
+        hudController.stop()
         observationCoordinator.stopAll()
         statusItemController.uninstall()
     }
@@ -120,6 +131,17 @@ final class AppController {
         let selectedMetrics = registry.resolveAll(selectedIDs: settingsStore.settings.selectedMetricIDs)
         let presentation = IndicatorPresentation.resolve(selectedMetrics: selectedMetrics)
         statusItemController.update(presentation: presentation)
+    }
+
+    // MARK: - legacy HUD
+
+    /// 관측된 지표 변화를 legacy HUD로 표시한다(companion 동작, 시스템 HUD는 그대로).
+    private func showLegacyHUDIfNeeded(metricID: String, value: Double) {
+        guard isHUDReadyForObservation else { return }
+        guard let metric = registry.metric(id: metricID),
+              LegacyGlyphGeometry.glyph(forMetricID: metricID, isMuted: metric.isMuted) != nil
+        else { return }
+        hudController.show(metricID: metricID, value: value, isMuted: metric.isMuted)
     }
 
     // MARK: - 설정 변경

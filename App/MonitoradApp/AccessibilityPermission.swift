@@ -8,6 +8,12 @@ enum AccessibilityPermission {
         AXIsProcessTrusted()
     }
 
+    /// 시스템 Accessibility 권한 요청 프롬프트를 띄운다(사용자가 직접 허용해야 한다).
+    static func requestPrompt() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+    }
+
     /// 시스템 설정 ▸ 개인정보 보호 및 보안 ▸ 손쉬운 사용 패널.
     static let settingsURL = URL(
         string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"

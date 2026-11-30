@@ -15,6 +15,10 @@ final class AppController {
     private let hudController: HUDWindowController
     private var refreshWorkItem: DispatchWorkItem?
     private var appActivationObserver: NSObjectProtocol?
+    private var screenParametersObserver: NSObjectProtocol?
+    private var workspaceWakeObserver: NSObjectProtocol?
+    /// replacement 모드에서 미디어 키를 가로채는 이벤트 tap. 꺼져 있으면 nil.
+    private var mediaKeyTap: MediaKeyEventTap?
     /// 앱 시작 직후 초기 관측 콜백으로 HUD가 뜨지 않도록 하는 가드.
     private var isHUDReadyForObservation = false
 
@@ -45,6 +49,9 @@ final class AppController {
         statusItemController.install { [weak self] in
             self?.togglePopover()
         }
+        mediaKeyTap = MediaKeyEventTap { [weak self] command in
+            self?.handleMediaKeyCommand(command) ?? false
+        }
         observationCoordinator.setChangeHandler { [weak self] metricID, value in
             guard let self else { return }
             self.scheduleIndicatorRefresh()
@@ -54,14 +61,34 @@ final class AppController {
             }
             self.showLegacyHUDIfNeeded(metricID: metricID, value: value)
         }
-        // 시스템 설정에서 권한을 바꾸고 돌아오면 팝오버 안내 행을 즉시 갱신한다.
+        // 시스템 설정에서 권한을 바꾸고 돌아오면 replacement tap과 팝오버 안내를 재평가한다.
         appActivationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification,
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            guard let self, self.popoverController.isShown else { return }
-            self.refreshPopoverState()
+            guard let self else { return }
+            self.updateReplacementMode()
+            if self.popoverController.isShown {
+                self.refreshPopoverState()
+            }
+        }
+        // 디스플레이 구성 변경·슬립/웨이크 후에도 replacement가 복구되도록 재평가한다.
+        screenParametersObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            self.updateReplacementMode()
+            self.refreshIndicator()
+        }
+        workspaceWakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.updateReplacementMode()
         }
         reconcileLaunchAtLogin()
         // 표시 여부와 무관하게 registry의 모든 지표를 관측해 availability를 최신으로 유지한다.
@@ -69,6 +96,7 @@ final class AppController {
         isHUDReadyForObservation = false
         observationCoordinator.startObservingAll(selectedMetricIDs: settingsStore.settings.selectedMetricIDs)
         isHUDReadyForObservation = true
+        updateReplacementMode()
         refreshIndicator()
     }
 
@@ -79,6 +107,16 @@ final class AppController {
             NotificationCenter.default.removeObserver(appActivationObserver)
             self.appActivationObserver = nil
         }
+        if let screenParametersObserver {
+            NotificationCenter.default.removeObserver(screenParametersObserver)
+            self.screenParametersObserver = nil
+        }
+        if let workspaceWakeObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(workspaceWakeObserver)
+            self.workspaceWakeObserver = nil
+        }
+        mediaKeyTap?.stop()
+        mediaKeyTap = nil
         popoverController.stop()
         hudController.stop()
         observationCoordinator.stopAll()
@@ -199,8 +237,92 @@ final class AppController {
     }
 
     private func setReplacementEnabled(_ enabled: Bool) {
+        if enabled, !AccessibilityPermission.isTrusted {
+            // 토글 on 시 권한 요청 프롬프트를 띄우고, 허용 전까지는 companion으로 동작한다.
+            AccessibilityPermission.requestPrompt()
+            popoverModel.statusMessage = AccessibilityNotice.message
+        } else {
+            popoverModel.statusMessage = nil
+        }
         updateSettings { $0.replacementEnabled = enabled }
         popoverModel.replacementEnabled = settingsStore.settings.replacementEnabled
+        updateReplacementMode()
+    }
+
+    // MARK: - replacement 모드
+
+    /// 설정(replacementEnabled)과 Accessibility 권한에 따라 미디어 키 tap을 시작/중지한다.
+    /// 권한이 없거나 tap 생성에 실패하면 companion 모드(시스템 HUD 유지 + 관측 HUD)로 동작한다.
+    private func updateReplacementMode() {
+        guard let mediaKeyTap else { return }
+        let shouldReplace = settingsStore.settings.replacementEnabled && AccessibilityPermission.isTrusted
+
+        if shouldReplace {
+            if mediaKeyTap.isRunning {
+                mediaKeyTap.revalidate()
+            } else if !mediaKeyTap.start() {
+                popoverModel.statusMessage = String(localized: "popover.replacementFailed")
+            }
+        } else if mediaKeyTap.isRunning {
+            mediaKeyTap.stop()
+        }
+    }
+
+    private func replacementContext() -> ReplacementDecision.Context {
+        let volumeControl = registry.metric(id: MetricID.volume) as? VolumeControl
+        let brightnessControl = registry.metric(id: MetricID.displayBrightness) as? BrightnessControl
+        return ReplacementDecision.Context(
+            replacementEnabled: settingsStore.settings.replacementEnabled,
+            accessibilityTrusted: AccessibilityPermission.isTrusted,
+            volumeAdjustable: volumeControl?.isAdjustable ?? false,
+            brightnessAdjustable: brightnessControl?.isAdjustable ?? false
+        )
+    }
+
+    /// CGEventTap 콜백. true를 반환하면 이벤트를 소비해 시스템 HUD가 뜨지 않는다.
+    private func handleMediaKeyCommand(_ command: MediaKeyCommand) -> Bool {
+        switch ReplacementDecision.action(for: command, context: replacementContext()) {
+        case .passThrough:
+            return false
+        case .consumeOnly:
+            return true
+        case let .consume(operation):
+            performReplacementOperation(operation)
+            return true
+        }
+    }
+
+    /// replacement 동작을 수행하고 같은 legacy HUD 패널에 새 값을 즉시 반영한다.
+    private func performReplacementOperation(_ operation: ReplacementDecision.Operation) {
+        switch operation {
+        case let .adjust(metricID, delta):
+            if metricID == MetricID.volume {
+                guard let control = registry.metric(id: metricID) as? VolumeControl else { return }
+                let wasMuted = control.isMuted
+                if wasMuted {
+                    _ = control.setMuted(false)
+                }
+                let current = wasMuted ? 0 : (registry.metric(id: metricID)?.value ?? 0)
+                let target = MetricValueStep.adjusted(current, delta: delta)
+                guard control.setVolume(target) else { return }
+                hudController.show(metricID: metricID, value: target, isMuted: false)
+            } else if metricID == MetricID.displayBrightness {
+                guard let control = registry.metric(id: metricID) as? BrightnessControl else { return }
+                let current = registry.metric(id: metricID)?.value ?? 0
+                let target = MetricValueStep.adjusted(current, delta: delta)
+                guard control.setBrightness(target) else { return }
+                hudController.show(metricID: metricID, value: target, isMuted: false)
+            }
+
+        case let .toggleMute(metricID):
+            guard metricID == MetricID.volume,
+                  let control = registry.metric(id: metricID) as? VolumeControl
+            else { return }
+            let newMuted = MetricValueStep.toggledMute(control.isMuted)
+            guard control.setMuted(newMuted) else { return }
+            let value = newMuted ? 0 : (registry.metric(id: metricID)?.value ?? 0)
+            hudController.show(metricID: metricID, value: value, isMuted: newMuted)
+        }
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {
@@ -234,7 +356,12 @@ final class AppController {
         popoverModel.showsAccessibilityNotice = AccessibilityNotice.shouldShow(
             isTrusted: AccessibilityPermission.isTrusted
         )
-        popoverModel.statusMessage = nil
+        // replacement를 켜 두었지만 권한이 없으면 companion으로 동작 중임을 알린다.
+        if settingsStore.settings.replacementEnabled, !AccessibilityPermission.isTrusted {
+            popoverModel.statusMessage = AccessibilityNotice.message
+        } else {
+            popoverModel.statusMessage = nil
+        }
 
         let actual = LaunchAtLogin.isEnabled
         popoverModel.launchAtLogin = actual

@@ -94,6 +94,11 @@ extension SystemVolumeMetric: VolumeControl {
         availability.isAvailable && audioClient.canControl
     }
 
+    public func currentVolume() -> Double? {
+        guard case let .value(volume, _) = audioClient.currentState() else { return nil }
+        return min(max(volume, 0), 1)
+    }
+
     @discardableResult
     public func setVolume(_ value: Double) -> Bool {
         audioClient.setVolume(min(max(value, 0), 1))

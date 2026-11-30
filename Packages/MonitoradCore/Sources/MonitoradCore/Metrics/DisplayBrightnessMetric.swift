@@ -144,6 +144,13 @@ extension DisplayBrightnessMetric: BrightnessControl {
         availability.isAvailable && dataSource.canControl && selectedBuiltInDisplayID() != nil
     }
 
+    public func currentBrightness() -> Double? {
+        guard let displayID = selectedBuiltInDisplayID(),
+              let brightness = try? dataSource.readBrightness(from: displayID)
+        else { return nil }
+        return min(max(brightness, 0), 1)
+    }
+
     @discardableResult
     public func setBrightness(_ value: Double) -> Bool {
         guard let displayID = selectedBuiltInDisplayID() else { return false }

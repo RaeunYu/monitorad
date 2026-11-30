@@ -33,6 +33,7 @@
 		9141DE25E9D826F99DAB3510 /* MockAdjustableMetric.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45CD2E58BC86F7878854AB9D /* MockAdjustableMetric.swift */; };
 		92A209CF0EF4A15CFEA673F1 /* DisplayBrightnessMetricTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B671FFCA6820B4F9D424B463 /* DisplayBrightnessMetricTests.swift */; };
 		981BA5F9FA05F9CDD97F2BB2 /* PopoverDismissPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28BBFB399255C110BF193827 /* PopoverDismissPolicyTests.swift */; };
+		985576A6282C0A1A3675393D /* ReplacementExecutorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F427DE02B02C74DB625521FC /* ReplacementExecutorTests.swift */; };
 		9B2E1E6B113DF71FB4814F80 /* HUDWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEB6A6339A51BA8BE4A4392 /* HUDWindowController.swift */; };
 		A18A970B89C5F0B624B78577 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = FD76F919419FCCEF6D509FF0 /* Localizable.strings */; };
 		A20D2528EF0D8024F1B2350F /* PopoverController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5976689ED97B32C8A661ED5 /* PopoverController.swift */; };
@@ -89,6 +90,7 @@
 		E47F3E84C23B2FC440D1C064 /* ReplacementDecisionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplacementDecisionTests.swift; sourceTree = "<group>"; };
 		E5A1F2E40D55B08AF88D4C9F /* AccessibilityPermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityPermission.swift; sourceTree = "<group>"; };
 		EAFB521098DAB2A243C6ECA2 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F427DE02B02C74DB625521FC /* ReplacementExecutorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplacementExecutorTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -183,6 +185,7 @@
 				CB7EBCE78E57E76D78FF1EE2 /* PollingCadenceTests.swift */,
 				28BBFB399255C110BF193827 /* PopoverDismissPolicyTests.swift */,
 				E47F3E84C23B2FC440D1C064 /* ReplacementDecisionTests.swift */,
+				F427DE02B02C74DB625521FC /* ReplacementExecutorTests.swift */,
 				C9629474B8A221847C77981D /* SettingsStoreTests.swift */,
 				804DABDD9DA64835DD4D362C /* SettingsTests.swift */,
 				709B9357EEB4FE69C93F9CEE /* SystemVolumeMetricTests.swift */,
@@ -339,6 +342,7 @@
 				FD7ABFA136749A0810F91DE3 /* PollingCadenceTests.swift in Sources */,
 				981BA5F9FA05F9CDD97F2BB2 /* PopoverDismissPolicyTests.swift in Sources */,
 				C9E37D00D1CFE1BFB23312C2 /* ReplacementDecisionTests.swift in Sources */,
+				985576A6282C0A1A3675393D /* ReplacementExecutorTests.swift in Sources */,
 				E8F0720FD49CDC10D4F2B876 /* SettingsStoreTests.swift in Sources */,
 				5D7C1312CFCD85A54855E931 /* SettingsTests.swift in Sources */,
 				36A7C96939754F65026D7B66 /* SystemVolumeMetricTests.swift in Sources */,

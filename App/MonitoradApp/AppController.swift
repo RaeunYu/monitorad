@@ -69,6 +69,7 @@ final class AppController {
             NotificationCenter.default.removeObserver(appActivationObserver)
             self.appActivationObserver = nil
         }
+        popoverController.stop()
         observationCoordinator.stopAll()
         statusItemController.uninstall()
     }

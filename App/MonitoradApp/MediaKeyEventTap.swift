@@ -75,7 +75,7 @@ final class MediaKeyEventTap {
 
         guard let tap else {
             installedTapLocation = nil
-            ReplacementLog.error("tap 생성 실패(HID/session 모두). Accessibility 권한/시스템 상태 확인 필요")
+            ReplacementDiagnostics.error("tap 생성 실패(HID/session 모두). Accessibility 권한/시스템 상태 확인 필요")
             return false
         }
         eventTap = tap
@@ -84,9 +84,9 @@ final class MediaKeyEventTap {
         runLoopSource = source
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        ReplacementLog.notice("tap 설치됨(level=\(location))")
+        ReplacementDiagnostics.notice("tap 설치됨(level=\(location))")
         if location == "session" {
-            ReplacementLog.error("HID tap 없이 session tap으로 동작 중 — Tahoe 시스템 HUD가 함께 표시될 수 있다")
+            ReplacementDiagnostics.error("HID tap 없이 session tap으로 동작 중 — Tahoe 시스템 HUD가 함께 표시될 수 있다")
         }
         return true
     }
@@ -106,7 +106,7 @@ final class MediaKeyEventTap {
         }
         eventTap = nil
         if installedTapLocation != nil {
-            ReplacementLog.notice("tap 해제(level=\(installedTapLocation ?? "-"))")
+            ReplacementDiagnostics.notice("tap 해제(level=\(installedTapLocation ?? "-"))")
         }
         installedTapLocation = nil
     }
@@ -123,7 +123,7 @@ final class MediaKeyEventTap {
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         // 시스템이 timeout/사용자 입력으로 tap을 끄면 즉시 복구한다.
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            ReplacementLog.error("tap 비활성화됨(type=\(type.rawValue)) → 재활성화 시도")
+            ReplacementDiagnostics.error("tap 비활성화됨(type=\(type.rawValue)) → 재활성화 시도")
             if let eventTap {
                 CGEvent.tapEnable(tap: eventTap, enable: true)
             }
@@ -146,18 +146,18 @@ final class MediaKeyEventTap {
               )
         else {
             // subtype/keyCode가 미디어 키가 아니면 그대로 통과시킨다.
-            ReplacementLog.debug(
+            ReplacementDiagnostics.debug(
                 "시스템 정의 이벤트 무시 subtype=\(subtype) data1=\(data1) keyCode=\((data1 & 0xFFFF0000) >> 16)"
             )
             return Unmanaged.passUnretained(event)
         }
 
-        ReplacementLog.info(
+        ReplacementDiagnostics.info(
             "미디어 키 수신 key=\(command.key) phase=\(command.phase) repeat=\(command.isRepeat) "
                 + "subtype=\(subtype) keyCode=\((data1 & 0xFFFF0000) >> 16)"
         )
         let consume = handler(command)
-        ReplacementLog.info("replacement 판정 key=\(command.key) consume=\(consume)")
+        ReplacementDiagnostics.info("replacement 판정 key=\(command.key) consume=\(consume)")
         return consume ? nil : Unmanaged.passUnretained(event)
     }
 }

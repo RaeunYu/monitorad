@@ -15,6 +15,10 @@
 "popover.version" = "monitorad %@";
 "popover.loginItem.error" = "로그인 시 시작을 바꾸지 못했습니다: %@";
 "popover.replacementFailed" = "HUD 대체를 시작하지 못했습니다. 시스템 설정의 Accessibility 권한을 확인해 주세요.";
+"popover.replacementStatus.hidActive" = "replacement: HID tap 활성";
+"popover.replacementStatus.needsPermission" = "replacement: Accessibility 권한 필요";
+"popover.replacementStatus.sessionFallback" = "replacement: HID tap 실패 — session 폴백으로 동작 중";
+"popover.replacementStatus.notInstalled" = "replacement: tap 미설치";
 
 /* 메뉴바 인디케이터 */
 "indicator.accessibility.value" = "%@ %d퍼센트";

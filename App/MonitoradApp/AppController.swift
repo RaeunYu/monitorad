@@ -237,6 +237,9 @@ final class AppController {
     }
 
     private func setReplacementEnabled(_ enabled: Bool) {
+        ReplacementDiagnostics.info(
+            "replacement 토글 변경 enabled=\(enabled) trusted=\(AccessibilityPermission.isTrusted)"
+        )
         if enabled, !AccessibilityPermission.isTrusted {
             // 토글 on 시 권한 요청 프롬프트를 띄우고, 허용 전까지는 companion으로 동작한다.
             AccessibilityPermission.requestPrompt()
@@ -254,9 +257,13 @@ final class AppController {
     /// 설정(replacementEnabled)과 Accessibility 권한에 따라 미디어 키 tap을 시작/중지한다.
     /// 권한이 없거나 tap 생성에 실패하면 companion 모드(시스템 HUD 유지 + 관측 HUD)로 동작한다.
     private func updateReplacementMode() {
-        guard let mediaKeyTap else { return }
+        guard let mediaKeyTap else {
+            refreshReplacementStatus()
+            return
+        }
+        defer { refreshReplacementStatus() }
         let shouldReplace = settingsStore.settings.replacementEnabled && AccessibilityPermission.isTrusted
-        ReplacementLog.info(
+        ReplacementDiagnostics.info(
             "replacement 평가 enabled=\(settingsStore.settings.replacementEnabled) "
                 + "trusted=\(AccessibilityPermission.isTrusted) running=\(mediaKeyTap.isRunning) "
                 + "valid=\(mediaKeyTap.isValid) level=\(mediaKeyTap.installedTapLocation ?? "-")"
@@ -274,14 +281,39 @@ final class AppController {
             if mediaKeyTap.isValid {
                 mediaKeyTap.revalidate()
             } else {
-                ReplacementLog.notice("tap 무효/비활성 → stop + start 재설치")
+                ReplacementDiagnostics.notice("tap 무효/비활성 → stop + start 재설치")
                 mediaKeyTap.stop()
-                if !mediaKeyTap.start() {
+                if mediaKeyTap.start() {
+                    ReplacementDiagnostics.info("tap 재설치 성공 level=\(mediaKeyTap.installedTapLocation ?? "-")")
+                } else {
                     popoverModel.statusMessage = String(localized: "popover.replacementFailed")
                 }
             }
-        } else if !mediaKeyTap.start() {
+        } else if mediaKeyTap.start() {
+            ReplacementDiagnostics.info("tap 시작 성공 level=\(mediaKeyTap.installedTapLocation ?? "-")")
+        } else {
             popoverModel.statusMessage = String(localized: "popover.replacementFailed")
+        }
+    }
+
+    /// 진단·팝오버 상태 표시용으로 현재 설치된 tap 레벨을 돌려준다.
+    private func replacementTapLevel() -> ReplacementTapLevel? {
+        guard let mediaKeyTap, mediaKeyTap.isRunning,
+              let location = mediaKeyTap.installedTapLocation
+        else { return nil }
+        return location == "hid" ? .hid : .session
+    }
+
+    /// 팝오버의 replacement 상태 한 줄을 갱신한다(토글 off면 nil로 숨김).
+    private func refreshReplacementStatus() {
+        let status = ReplacementStatus.resolve(
+            replacementEnabled: settingsStore.settings.replacementEnabled,
+            accessibilityTrusted: AccessibilityPermission.isTrusted,
+            tapLevel: replacementTapLevel()
+        )
+        popoverModel.replacementStatus = status?.message
+        if let status {
+            ReplacementDiagnostics.debug("replacement 상태 key=\(status.localizationKey)")
         }
     }
 
@@ -301,7 +333,7 @@ final class AppController {
     private func handleMediaKeyCommand(_ command: MediaKeyCommand) -> Bool {
         let context = replacementContext()
         let action = ReplacementDecision.action(for: command, context: context)
-        ReplacementLog.info(
+        ReplacementDiagnostics.info(
             "decision key=\(command.key) phase=\(command.phase) action=\(action) "
                 + "enabled=\(context.replacementEnabled) trusted=\(context.accessibilityTrusted) "
                 + "volumeAdjustable=\(context.volumeAdjustable) brightnessAdjustable=\(context.brightnessAdjustable)"
@@ -324,10 +356,10 @@ final class AppController {
             )
             guard result.succeeded, let hudMetricID = result.hudMetricID else {
                 // 실패 시 이벤트를 소비하지 않는다 → 시스템이 키를 처리해 HUD/볼륨이 계속 동작.
-                ReplacementLog.error("replacement 실행 실패 → 이벤트 통과(시스템 HUD/키 유지)")
+                ReplacementDiagnostics.error("replacement 실행 실패 → 이벤트 통과(시스템 HUD/키 유지)")
                 return false
             }
-            ReplacementLog.info(
+            ReplacementDiagnostics.info(
                 "replacement 실행 성공 metric=\(hudMetricID) value=\(String(format: "%.4f", result.hudValue)) "
                     + "muted=\(result.hudIsMuted) usedCachedValue=\(result.usedCachedValue)"
             )
@@ -377,6 +409,7 @@ final class AppController {
         } else {
             popoverModel.statusMessage = nil
         }
+        refreshReplacementStatus()
 
         let actual = LaunchAtLogin.isEnabled
         popoverModel.launchAtLogin = actual

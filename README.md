@@ -114,6 +114,10 @@ xcodegen generate
   토글을 켜면 macOS 권한 프롬프트가 나타나고, 허용 전까지는 companion 모드(시스템 HUD 유지 + 우리 HUD 추가)로 동작합니다.
   권한을 바꾼 뒤 앱으로 돌아오면 권한 상태를 다시 평가해 자동으로 replacement/companion을 전환합니다.
   권한이 없으면 팝오버에 안내 행과 "시스템 설정 열기" 버튼이 나타납니다.
+  replacement가 동작하지 않을 때는 팝오버의 상태 한 줄(HID tap 활성·권한 필요·session 폴백·tap 미설치)과
+  다음 진단 로그로 원인을 확인할 수 있습니다:
+  `log stream --predicate 'subsystem == "com.raeunyu.monitorad"' --level debug`
+  같은 내용이 `~/Library/Logs/Monitorad/replacement.log`에도 기록됩니다(512KB 초과 시 새로 시작).
 - **설정 위치**: 시스템 설정 ▸ 개인정보 보호 및 보안 ▸ 손쉬운 사용에서 **monitorad**를 허용합니다.
   팝오버의 "시스템 설정 열기" 버튼을 눌러 같은 화면을 열 수도 있습니다.
 

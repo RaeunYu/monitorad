@@ -4,8 +4,11 @@ import SwiftUI
 /// 지표 하나를 표현하는 진행률 링. 진행률 arc와 가운데 글리프를 그린다.
 ///
 /// 링 표시 모델(`RingModel`)과 레이아웃·색 정책은 Core의 ``IndicatorPresentation``이 계산하고,
-/// 이 뷰는 그 결과를 그리기만 한다. 링 색과 글리프 색은 분리되어 있어
-/// 메뉴바 인디케이터는 초록 링 + 흰 글리프로 그려진다.
+/// 이 뷰는 그 결과를 그리기만 한다. 메뉴바 인디케이터는 초록 링(#30D158) + 메뉴바 밝기에
+/// 적응하는 글리프(primary)로 그려진다.
+///
+/// 트랙과 진행 arc 모두 **내부 스트로크**(``RingStrokeGeometry``)로 그려 painted extent가
+/// 지름(큰 링 22pt / 작은 링 17pt)을 넘지 않게 한다. 22pt 메뉴바에서 상하 클리핑이 없다.
 public struct RingView: View {
     public let progress: Double
     public let tint: Color
@@ -43,8 +46,12 @@ public struct RingView: View {
     public var body: some View {
         ZStack {
             Circle()
+                .inset(by: RingStrokeGeometry.edgeMargin)
                 .strokeBorder(Color.primary.opacity(0.22), lineWidth: lineWidth)
+            // 트랙(strokeBorder)과 같은 중심선을 쓰도록 여백 + 스트로크 두께의 절반만큼
+            // 인셋한 경로에 진행 arc를 그린다. 중심선 반지름 = (diameter - 2*margin - lineWidth) / 2.
             Circle()
+                .inset(by: RingStrokeGeometry.strokeInset(lineWidth: lineWidth))
                 .trim(from: 0, to: clampedProgress)
                 .stroke(
                     tint,

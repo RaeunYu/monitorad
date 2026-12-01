@@ -70,9 +70,9 @@ public enum LegacyGlyphGeometry {
 
     // MARK: - 글리프
 
-    /// 스피커 + 웨이브 3아크 글리프.
+    /// 스피커 + 웨이브 3아크 글리프(상위 음량).
     public static var volumeGlyph: Glyph {
-        makeVolumeGlyph()
+        volumeGlyph(waveCount: 3)
     }
 
     /// 음소거 스피커 + 대각선 슬래시 글리프.
@@ -85,12 +85,40 @@ public enum LegacyGlyphGeometry {
         makeBrightnessGlyph()
     }
 
+    /// 볼륨 값(0...1)에 따른 웨이브(날개) 개수.
+    /// 16블록 기준 3구간: 하위(<1/3)=1, 중위(1/3~2/3)=2, 상위(>=2/3)=3.
+    public static func volumeWaveCount(for value: Double) -> Int {
+        let clamped = value.isFinite ? min(max(value, 0), 1) : 0
+        if clamped < 1.0 / 3.0 { return 1 }
+        if clamped < 2.0 / 3.0 { return 2 }
+        return 3
+    }
+
+    /// 메뉴바 볼륨 글리프에 쓸 SF Symbol 이름(값 구간별 1/2/3날개).
+    public static func volumeWaveSymbolName(for value: Double) -> String {
+        "speaker.wave.\(volumeWaveCount(for: value)).fill"
+    }
+
+    /// 스피커 + 웨이브 N아크 글리프(1~3). 모든 변형은 같은 designBounds·같은 스피커 크기를 쓴다.
+    public static func volumeGlyph(waveCount: Int) -> Glyph {
+        let reference = volumeReferenceBounds()
+        let raw = rawVolumePaths(waveCount: waveCount)
+        return centered(
+            kind: .volume,
+            fillPaths: raw.fills,
+            strokePaths: raw.strokes,
+            strokeWidth: waveStrokeWidth,
+            referenceBounds: reference
+        )
+    }
+
     /// 지표 식별자에 맞는 글리프. 모르는 지표면 nil.
-    /// 볼륨이 음소거면 빗금친 스피커 글리프를 돌려준다.
-    public static func glyph(forMetricID metricID: String, isMuted: Bool = false) -> Glyph? {
+    /// 볼륨은 음소거면 빗금 스피커, 아니면 값 구간에 따른 1~3날개 글리프를 돌려준다.
+    public static func glyph(forMetricID metricID: String, isMuted: Bool = false, value: Double = 1) -> Glyph? {
         switch metricID {
         case MetricID.volume:
-            return isMuted ? volumeMutedGlyph : volumeGlyph
+            if isMuted { return volumeMutedGlyph }
+            return volumeGlyph(waveCount: volumeWaveCount(for: value))
         case MetricID.displayBrightness:
             return brightnessGlyph
         default:
@@ -148,36 +176,76 @@ public enum LegacyGlyphGeometry {
         return [body, horn]
     }
 
-    private static func makeVolumeGlyph() -> Glyph {
+    /// 스피커 채움 + 웨이브 N개(원시 design 좌표). 웨이브는 안쪽부터 N개를 고른다.
+    private static func rawVolumePaths(waveCount: Int) -> (fills: [CGPath], strokes: [CGPath]) {
         let waveCenter = CGPoint(x: speakerSize.width, y: speakerSize.height / 2)
-        let waves = zip(waveChords, waveSagittas).map { chord, sagitta in
+        let allWaves = zip(waveChords, waveSagittas).map { chord, sagitta in
             waveArc(chord: chord, sagitta: sagitta, center: waveCenter)
         }
+        let count = max(1, min(waveCount, allWaves.count))
+        // waveChords/waveSagittas는 바깥쪽→안쪽 순서라, 안쪽부터 N개는 suffix(N)이다.
+        return (speakerFillPaths(), Array(allWaves.suffix(count)))
+    }
 
-        return normalized(
-            kind: .volume,
-            fillPaths: speakerFillPaths(),
-            strokePaths: waves,
-            strokeWidth: waveStrokeWidth
+    /// 모든 볼륨 글리프 변형이 공유하는 design 기준 영역(3날개·스트로크 포함).
+    /// 스케일을 공유해 음량 구간/음소거에 따라 스피커 크기가 변하지 않게 한다.
+    private static func volumeReferenceBounds() -> CGRect {
+        let raw = rawVolumePaths(waveCount: 3)
+        return rawBounds(fillPaths: raw.fills, strokePaths: raw.strokes, strokeWidth: waveStrokeWidth)
+    }
+
+    /// 경로들의 경계(스트로크 두께 포함). 원시 좌표.
+    private static func rawBounds(fillPaths: [CGPath], strokePaths: [CGPath], strokeWidth: CGFloat) -> CGRect {
+        var union = CGRect.null
+        for path in fillPaths {
+            union = union.union(path.boundingBox)
+        }
+        for path in strokePaths {
+            union = union.union(path.boundingBox.insetBy(dx: -strokeWidth / 2, dy: -strokeWidth / 2))
+        }
+        return union
+    }
+
+    /// 그린 내용(스피커+웨이브/슬래시)의 bbox 중심을 공통 design 기준 영역 중심에 맞춘다.
+    /// 경로는 평행 이동만 하므로 스피커 크기(스케일)는 변하지 않는다.
+    private static func centered(
+        kind: Kind,
+        fillPaths: [CGPath],
+        strokePaths: [CGPath],
+        strokeWidth: CGFloat,
+        referenceBounds: CGRect
+    ) -> Glyph {
+        let union = rawBounds(fillPaths: fillPaths, strokePaths: strokePaths, strokeWidth: strokeWidth)
+        guard !union.isNull, union.width > 0, union.height > 0 else {
+            return Glyph(kind: kind, fillPaths: [], strokePaths: [], strokeWidth: strokeWidth, designBounds: referenceBounds)
+        }
+        let transform = CGAffineTransform(
+            translationX: referenceBounds.midX - union.midX,
+            y: referenceBounds.midY - union.midY
+        )
+        return Glyph(
+            kind: kind,
+            fillPaths: fillPaths.compactMap { transformed($0, by: transform) },
+            strokePaths: strokePaths.compactMap { transformed($0, by: transform) },
+            strokeWidth: strokeWidth,
+            designBounds: referenceBounds
         )
     }
 
     private static func makeVolumeMutedGlyph() -> Glyph {
         // 음소거: 스피커 + 대각선 슬래시(웨이브 없음).
-        // 웨이브를 빼면 designBounds가 작아져 fit 시 스피커가 확대되는 문제가 있으므로,
-        // 일반 볼륨 글리프와 **같은 채움 좌표와 같은 designBounds**를 그대로 쓴다.
-        // 그래서 muted/unmuted 스피커의 렌더 크기·중심이 동일하다.
-        let volume = makeVolumeGlyph()
+        // 웨이브가 빠진 bbox를 공통 기준 영역 중심에 맞춰 왼쪽 치우침을 없앤다.
+        // 같은 designBounds·같은 스피커 좌표를 쓰므로 스피커 크기는 일반 글리프와 동일하다.
+        let reference = volumeReferenceBounds()
         let slash = CGMutablePath()
         slash.move(to: muteSlashStart)
         slash.addLine(to: muteSlashEnd)
-
-        return Glyph(
+        return centered(
             kind: .volumeMuted,
-            fillPaths: volume.fillPaths,
+            fillPaths: speakerFillPaths(),
             strokePaths: [slash],
             strokeWidth: muteSlashStrokeWidth,
-            designBounds: volume.designBounds
+            referenceBounds: reference
         )
     }
 

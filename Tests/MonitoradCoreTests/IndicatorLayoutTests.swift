@@ -37,13 +37,13 @@ final class IndicatorLayoutTests: XCTestCase {
 
     func testItemWidthIsInsetsPlusDiametersPlusSpacing() {
         let one = IndicatorLayout.resolve(metricCount: 1)!
-        XCTAssertEqual(one.itemWidth, 3 + 20 + 3, accuracy: 0.0001)
+        XCTAssertEqual(one.itemWidth, 3 + 22 + 3, accuracy: 0.0001)
 
         let two = IndicatorLayout.resolve(metricCount: 2)!
-        XCTAssertEqual(two.itemWidth, 3 + 15 + 2 + 15 + 3, accuracy: 0.0001)
+        XCTAssertEqual(two.itemWidth, 3 + 17 + 2 + 17 + 3, accuracy: 0.0001)
 
         let three = IndicatorLayout.resolve(metricCount: 3)!
-        XCTAssertEqual(three.itemWidth, 3 + 15 + 2 + 15 + 2 + 15 + 3, accuracy: 0.0001)
+        XCTAssertEqual(three.itemWidth, 3 + 17 + 2 + 17 + 2 + 17 + 3, accuracy: 0.0001)
     }
 
     func testZeroOrTooManyMetricsHaveNoLayout() {

@@ -16,11 +16,11 @@ public struct IndicatorLayout: Equatable {
     /// 배치를 만들 수 있는 최대 지표 수.
     public static let maximumMetricCount = MonitoradSettings.maximumSelectedMetrics
 
-    /// 큰 링의 지름(pt).
-    public static let largeRingDiameter = 20.0
+    /// 큰 링의 지름(pt). 메뉴바 높이(22pt)에 맞춘 확대 값.
+    public static let largeRingDiameter = 22.0
 
-    /// 작은 링의 지름(pt).
-    public static let smallRingDiameter = 15.0
+    /// 작은 링의 지름(pt). 1개 대비 약간 작게, 판독성을 위해 확대.
+    public static let smallRingDiameter = 17.0
 
     /// 작은 링 사이 간격(pt).
     public static let smallRingSpacing = 2.0

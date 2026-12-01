@@ -13,6 +13,6 @@ public enum IndicatorPalette {
         blue: 88.0 / 255.0
     )
 
-    /// 링 안 글리프(SF Symbol) 전경색. 라이트·다크 메뉴바 모두에서 윤곽이 보이도록 흰색을 쓴다.
-    public static let glyphWhite = MetricColor(red: 1.0, green: 1.0, blue: 1.0)
+    // 링 안 글리프는 고정색 대신 시스템 primary 색을 쓴다(라이트 메뉴바=검정, 다크=흰색).
+    // RingModel.glyphTint가 nil이면 UI가 Color.primary로 그린다.
 }

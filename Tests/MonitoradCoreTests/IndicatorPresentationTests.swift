@@ -63,6 +63,33 @@ final class IndicatorPresentationTests: XCTestCase {
         XCTAssertEqual(presentation.placeholderReason, "내장 디스플레이가 없습니다")
     }
 
+    func testVolumeRingSymbolFollowsValueBands() {
+        let metric = MockAdjustableMetric(id: MetricID.volume, symbolName: "circle", value: 0.2)
+        func symbol(for value: Double) -> String? {
+            metric.value = value
+            return IndicatorPresentation.resolve(selectedMetrics: [metric]).rings.first?.symbolName
+        }
+
+        XCTAssertEqual(symbol(for: 0.2), "speaker.wave.1.fill")
+        XCTAssertEqual(symbol(for: 1.0 / 3.0), "speaker.wave.2.fill")
+        XCTAssertEqual(symbol(for: 0.5), "speaker.wave.2.fill")
+        XCTAssertEqual(symbol(for: 0.66), "speaker.wave.2.fill")
+        XCTAssertEqual(symbol(for: 2.0 / 3.0), "speaker.wave.3.fill")
+        XCTAssertEqual(symbol(for: 1.0), "speaker.wave.3.fill")
+    }
+
+    func testNonVolumeRingKeepsMetricSymbol() {
+        let brightness = MockAdjustableMetric(
+            id: MetricID.displayBrightness,
+            symbolName: "sun.max.fill",
+            value: 0.4
+        )
+
+        let presentation = IndicatorPresentation.resolve(selectedMetrics: [brightness])
+
+        XCTAssertEqual(presentation.rings.first?.symbolName, "sun.max.fill")
+    }
+
     func testRingValueIsClampedToUnitRange() {
         let high = MockAdjustableMetric(id: "high", value: 1.7)
         let low = MockAdjustableMetric(id: "low", value: -0.2)
@@ -77,9 +104,9 @@ final class IndicatorPresentationTests: XCTestCase {
 
         let presentation = IndicatorPresentation.resolve(selectedMetrics: metrics)
 
-        // 지표별 파랑/주황 대신 단일 초록 링, 흰 글리프를 쓴다.
+        // 지표별 파랑/주황 대신 단일 초록 링, 글리프는 적응형(nil → Color.primary)을 쓴다.
         XCTAssertTrue(presentation.rings.allSatisfy { $0.tint == IndicatorPalette.ringGreen })
-        XCTAssertTrue(presentation.rings.allSatisfy { $0.glyphTint == IndicatorPalette.glyphWhite })
+        XCTAssertTrue(presentation.rings.allSatisfy { $0.glyphTint == nil })
         // 목업 지표의 개별 tint와 달라야 override가 실제로 적용된 것이다.
         XCTAssertTrue(presentation.rings.allSatisfy { $0.tint != metrics[0].tint })
     }

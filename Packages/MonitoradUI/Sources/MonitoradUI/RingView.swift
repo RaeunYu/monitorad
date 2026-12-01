@@ -9,7 +9,8 @@ import SwiftUI
 public struct RingView: View {
     public let progress: Double
     public let tint: Color
-    public let glyphTint: Color
+    /// 글리프 전경색. nil이면 메뉴바 밝기에 적응하는 `Color.primary`를 쓴다.
+    public let glyphTint: Color?
     public let symbolName: String
     public let diameter: Double
     public let lineWidth: Double
@@ -17,7 +18,7 @@ public struct RingView: View {
     public init(
         progress: Double,
         tint: Color,
-        glyphTint: Color,
+        glyphTint: Color?,
         symbolName: String,
         diameter: Double,
         lineWidth: Double
@@ -28,6 +29,11 @@ public struct RingView: View {
         self.symbolName = symbolName
         self.diameter = diameter
         self.lineWidth = lineWidth
+    }
+
+    /// 글리프 색: 지정색이 있으면 그 색, 없으면 라이트/다크에 적응하는 primary.
+    private var resolvedGlyphTint: Color {
+        glyphTint ?? Color.primary
     }
 
     private var clampedProgress: Double {
@@ -47,9 +53,8 @@ public struct RingView: View {
                 .rotationEffect(.degrees(-90))
             Image(systemName: symbolName)
                 .font(.system(size: diameter * 0.40, weight: .semibold))
-                .foregroundStyle(glyphTint)
-                // 밝은 메뉴바 배경에서도 흰 글리프 윤곽이 보이도록 아주 얇은 그림자만 준다.
-                .shadow(color: .black.opacity(0.45), radius: diameter * 0.05, x: 0, y: diameter * 0.02)
+                // 메뉴바 밝기에 적응하는 색(라이트=검정, 다크=흰색). 링 색은 #30D158 유지.
+                .foregroundStyle(resolvedGlyphTint)
         }
         .frame(width: diameter, height: diameter)
         .animation(.easeOut(duration: 0.12), value: clampedProgress)

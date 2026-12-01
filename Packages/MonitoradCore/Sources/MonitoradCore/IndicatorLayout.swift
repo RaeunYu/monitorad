@@ -23,13 +23,13 @@ public struct IndicatorLayout: Equatable {
     /// 작은 링의 지름(pt). 1개 대비 약간 작게, 판독성을 위해 확대.
     public static let smallRingDiameter = 17.0
 
-    /// 작은 링 사이 간격(pt).
-    public static let smallRingSpacing = 2.0
+    /// 작은 링 사이 간격(pt). 시각 밀도를 높이기 위해 1.5pt로 축소.
+    public static let smallRingSpacing = 1.5
 
-    /// 항목 좌우 여백(pt).
-    public static let horizontalInset = 3.0
+    /// 항목 좌우 여백(pt). 메뉴바 여백을 줄이기 위해 1.5pt로 축소.
+    public static let horizontalInset = 1.5
 
-    /// 메뉴바 항목 높이(pt). `NSStatusBar.system.thickness` 실측값과 같다.
+    /// 메뉴바 항목 높이(pt). macOS 26 실측 `NSStatusBar.system.thickness`(22pt)와 같다.
     public static let height = 22.0
 
     public let ringSize: RingSize

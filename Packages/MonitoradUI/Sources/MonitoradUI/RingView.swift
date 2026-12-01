@@ -59,7 +59,8 @@ public struct RingView: View {
                 )
                 .rotationEffect(.degrees(-90))
             Image(systemName: symbolName)
-                .font(.system(size: diameter * 0.40, weight: .semibold))
+                // 0.40 → 0.47로 확대(+17.5%)해 메뉴바에서 시인성을 높인다.
+                .font(.system(size: diameter * 0.47, weight: .semibold))
                 // 메뉴바 밝기에 적응하는 색(라이트=검정, 다크=흰색). 링 색은 #30D158 유지.
                 .foregroundStyle(resolvedGlyphTint)
         }

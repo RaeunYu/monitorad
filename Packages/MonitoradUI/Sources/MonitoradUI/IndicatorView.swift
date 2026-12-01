@@ -36,7 +36,7 @@ public struct IndicatorView: View {
                             glyphTint: ring.glyphTint.map { Color($0) },
                             symbolName: ring.symbolName,
                             diameter: layout.ringDiameter,
-                            lineWidth: max(2.0, layout.ringDiameter * 0.13)
+                            lineWidth: max(2.0, layout.ringDiameter * 0.17)
                         )
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(accessibilityLabel(for: ring)))

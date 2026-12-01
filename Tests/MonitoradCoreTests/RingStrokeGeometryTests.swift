@@ -4,12 +4,12 @@ import XCTest
 /// 메뉴바 링 스트로크 내부 정렬(클리핑 방지) 계산.
 final class RingStrokeGeometryTests: XCTestCase {
     func testLargeRingPaintedExtentFitsMenuBarHeight() {
-        // 큰 링 22pt, 진행 arc 두께 2.86pt(=22*0.13, 최소 2pt), 여백 0.5pt.
+        // 큰 링 22pt, 진행 arc 두께 3.74pt(=22*0.17, 최소 2pt), 여백 0.5pt.
         let diameter = 22.0
-        let lineWidth = 2.86
+        let lineWidth = 3.74
         let centerline = (diameter - RingStrokeGeometry.edgeMargin * 2 - lineWidth) / 2
 
-        XCTAssertEqual(RingStrokeGeometry.strokeInset(lineWidth: lineWidth), 0.5 + 1.43, accuracy: 0.0001)
+        XCTAssertEqual(RingStrokeGeometry.strokeInset(lineWidth: lineWidth), 0.5 + 1.87, accuracy: 0.0001)
         XCTAssertEqual(
             RingStrokeGeometry.centerlineRadius(diameter: diameter, lineWidth: lineWidth),
             centerline,
@@ -26,7 +26,7 @@ final class RingStrokeGeometryTests: XCTestCase {
 
     func testSmallRingUsesSameInnerAlignmentRule() {
         let diameter = 17.0
-        let lineWidth = 2.21 // max(2, 17*0.13)
+        let lineWidth = 2.89 // max(2, 17*0.17)
         let centerline = (diameter - RingStrokeGeometry.edgeMargin * 2 - lineWidth) / 2
 
         XCTAssertEqual(
@@ -46,7 +46,7 @@ final class RingStrokeGeometryTests: XCTestCase {
         // 트랙(strokeBorder) 중심선 = (d - 2m)/2 - w/2, 진행 arc 중심선 = (d - 2m - w)/2로 동일해야
         // 초록 arc가 회색 트랙 안에 정확히 겹친다.
         for diameter in [22.0, 17.0] {
-            let lineWidth = max(2.0, diameter * 0.13)
+            let lineWidth = max(2.0, diameter * 0.17)
             let trackCenterline = (diameter - RingStrokeGeometry.edgeMargin * 2) / 2 - lineWidth / 2
             XCTAssertEqual(
                 RingStrokeGeometry.centerlineRadius(diameter: diameter, lineWidth: lineWidth),

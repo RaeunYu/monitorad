@@ -5,10 +5,10 @@
 "popover.description" = "표시할 지표를 고르고, 손잡이를 드래그해 순서를 바꿉니다.";
 "popover.duration.title" = "HUD 표시 시간";
 "popover.duration.value" = "%.1f초";
-"popover.duration.footnote" = "v0.1에서는 값을 저장만 하고, HUD는 v0.2에서 표시합니다.";
+"popover.duration.footnote" = "표시 시간(0.5~2.0초)은 legacy HUD에 바로 적용됩니다.";
 "popover.launchAtLogin" = "로그인 시 시작";
 "popover.hudReplacement" = "HUD 대체";
-"popover.hudReplacement.footnote" = "HUD 대체는 v0.2 replacement 모드에서 사용됩니다. 지금은 설정만 저장합니다.";
+"popover.hudReplacement.footnote" = "켜면 미디어 키를 가로채 시스템 HUD 대신 legacy HUD를 표시합니다. Accessibility 권한이 필요합니다.";
 "popover.accessibility.openSettings" = "시스템 설정 열기";
 "popover.quit" = "종료";
 "popover.reorder.help" = "드래그로 순서 변경";
@@ -38,4 +38,4 @@
 "selection.unsupported" = "지원하지 않는 지표입니다";
 
 /* 권한 */
-"accessibility.notice" = "키 가로채기에는 Accessibility 권한이 필요합니다. (v0.2에서 키 가로채기 도입 예정)";
+"accessibility.notice" = "HUD 대체를 켜면 키 가로채기에 Accessibility 권한이 필요합니다. 권한이 없으면 시스템 HUD를 유지하는 companion 모드로 동작합니다.";

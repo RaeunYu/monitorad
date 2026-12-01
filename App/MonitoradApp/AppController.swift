@@ -256,6 +256,11 @@ final class AppController {
     private func updateReplacementMode() {
         guard let mediaKeyTap else { return }
         let shouldReplace = settingsStore.settings.replacementEnabled && AccessibilityPermission.isTrusted
+        ReplacementLog.info(
+            "replacement 평가 enabled=\(settingsStore.settings.replacementEnabled) "
+                + "trusted=\(AccessibilityPermission.isTrusted) running=\(mediaKeyTap.isRunning) "
+                + "valid=\(mediaKeyTap.isValid) level=\(mediaKeyTap.installedTapLocation ?? "-")"
+        )
 
         guard shouldReplace else {
             if mediaKeyTap.isRunning {
@@ -269,6 +274,7 @@ final class AppController {
             if mediaKeyTap.isValid {
                 mediaKeyTap.revalidate()
             } else {
+                ReplacementLog.notice("tap 무효/비활성 → stop + start 재설치")
                 mediaKeyTap.stop()
                 if !mediaKeyTap.start() {
                     popoverModel.statusMessage = String(localized: "popover.replacementFailed")
@@ -293,7 +299,15 @@ final class AppController {
     /// CGEventTap 콜백. true를 반환하면 이벤트를 소비해 시스템 HUD가 뜨지 않는다.
     /// 값 쓰기/제어 실패 시에는 false를 반환해 키 이벤트를 시스템에 통과시킨다(시스템 HUD·키 동작 유지).
     private func handleMediaKeyCommand(_ command: MediaKeyCommand) -> Bool {
-        switch ReplacementDecision.action(for: command, context: replacementContext()) {
+        let context = replacementContext()
+        let action = ReplacementDecision.action(for: command, context: context)
+        ReplacementLog.info(
+            "decision key=\(command.key) phase=\(command.phase) action=\(action) "
+                + "enabled=\(context.replacementEnabled) trusted=\(context.accessibilityTrusted) "
+                + "volumeAdjustable=\(context.volumeAdjustable) brightnessAdjustable=\(context.brightnessAdjustable)"
+        )
+
+        switch action {
         case .passThrough:
             return false
         case .consumeOnly:
@@ -310,8 +324,13 @@ final class AppController {
             )
             guard result.succeeded, let hudMetricID = result.hudMetricID else {
                 // 실패 시 이벤트를 소비하지 않는다 → 시스템이 키를 처리해 HUD/볼륨이 계속 동작.
+                ReplacementLog.error("replacement 실행 실패 → 이벤트 통과(시스템 HUD/키 유지)")
                 return false
             }
+            ReplacementLog.info(
+                "replacement 실행 성공 metric=\(hudMetricID) value=\(String(format: "%.4f", result.hudValue)) "
+                    + "muted=\(result.hudIsMuted) usedCachedValue=\(result.usedCachedValue)"
+            )
             hudController.show(
                 metricID: hudMetricID,
                 value: result.hudValue,

@@ -30,6 +30,9 @@ final class MediaKeyEventTap {
         eventTap != nil
     }
 
+    /// 마지막으로 설치된 tap 레벨("hid"/"session"). 진단 로그용.
+    private(set) var installedTapLocation: String?
+
     /// tap 포트가 유효하고 활성인지. 슬립/웨이크·디스플레이 변경 후 재설치 판단에 쓴다.
     var isValid: Bool {
         guard let eventTap else { return false }
@@ -50,14 +53,9 @@ final class MediaKeyEventTap {
         }
         let userInfo = Unmanaged.passUnretained(self).toOpaque()
 
-        let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: mask,
-            callback: callback,
-            userInfo: userInfo
-        ) ?? CGEvent.tapCreate(
+        // Tahoe 시스템 HUD를 억제하려면 시스템보다 먼저 키 이벤트를 소비해야 한다.
+        // HID 레벨(.cghidEventTap)을 우선하고, 생성 실패 시 session 레벨로 폴백한다.
+        let hidTap = CGEvent.tapCreate(
             tap: .cghidEventTap,
             place: .headInsertEventTap,
             options: .defaultTap,
@@ -65,13 +63,31 @@ final class MediaKeyEventTap {
             callback: callback,
             userInfo: userInfo
         )
+        let location = hidTap == nil ? "session" : "hid"
+        let tap = hidTap ?? CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: mask,
+            callback: callback,
+            userInfo: userInfo
+        )
 
-        guard let tap else { return false }
+        guard let tap else {
+            installedTapLocation = nil
+            ReplacementLog.error("tap 생성 실패(HID/session 모두). Accessibility 권한/시스템 상태 확인 필요")
+            return false
+        }
         eventTap = tap
+        installedTapLocation = location
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
         runLoopSource = source
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
+        ReplacementLog.notice("tap 설치됨(level=\(location))")
+        if location == "session" {
+            ReplacementLog.error("HID tap 없이 session tap으로 동작 중 — Tahoe 시스템 HUD가 함께 표시될 수 있다")
+        }
         return true
     }
 
@@ -89,6 +105,10 @@ final class MediaKeyEventTap {
             CFMachPortInvalidate(eventTap)
         }
         eventTap = nil
+        if installedTapLocation != nil {
+            ReplacementLog.notice("tap 해제(level=\(installedTapLocation ?? "-"))")
+        }
+        installedTapLocation = nil
     }
 
     /// 슬립/웨이크·디스플레이 구성 변경 뒤 tap을 다시 활성화한다.
@@ -103,6 +123,7 @@ final class MediaKeyEventTap {
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         // 시스템이 timeout/사용자 입력으로 tap을 끄면 즉시 복구한다.
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            ReplacementLog.error("tap 비활성화됨(type=\(type.rawValue)) → 재활성화 시도")
             if let eventTap {
                 CGEvent.tapEnable(tap: eventTap, enable: true)
             }
@@ -110,17 +131,33 @@ final class MediaKeyEventTap {
         }
 
         guard let nsEvent = NSEvent(cgEvent: event),
-              nsEvent.type == .systemDefined,
-              nsEvent.subtype.rawValue == MediaKeyParser.auxControlSubtype,
-              let command = MediaKeyParser.parse(
-                  type: UInt32(nsEvent.type.rawValue),
-                  subtype: nsEvent.subtype.rawValue,
-                  data1: nsEvent.data1
-              )
+              nsEvent.type == .systemDefined
         else {
             return Unmanaged.passUnretained(event)
         }
 
-        return handler(command) ? nil : Unmanaged.passUnretained(event)
+        let subtype = nsEvent.subtype.rawValue
+        let data1 = nsEvent.data1
+        guard subtype == MediaKeyParser.auxControlSubtype,
+              let command = MediaKeyParser.parse(
+                  type: UInt32(nsEvent.type.rawValue),
+                  subtype: subtype,
+                  data1: data1
+              )
+        else {
+            // subtype/keyCode가 미디어 키가 아니면 그대로 통과시킨다.
+            ReplacementLog.debug(
+                "시스템 정의 이벤트 무시 subtype=\(subtype) data1=\(data1) keyCode=\((data1 & 0xFFFF0000) >> 16)"
+            )
+            return Unmanaged.passUnretained(event)
+        }
+
+        ReplacementLog.info(
+            "미디어 키 수신 key=\(command.key) phase=\(command.phase) repeat=\(command.isRepeat) "
+                + "subtype=\(subtype) keyCode=\((data1 & 0xFFFF0000) >> 16)"
+        )
+        let consume = handler(command)
+        ReplacementLog.info("replacement 판정 key=\(command.key) consume=\(consume)")
+        return consume ? nil : Unmanaged.passUnretained(event)
     }
 }

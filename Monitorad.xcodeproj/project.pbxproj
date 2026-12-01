@@ -41,6 +41,7 @@
 		B42A9DFE2F72B280090289E3 /* MediaKeyCommandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB63A910078C57CAF15128F9 /* MediaKeyCommandTests.swift */; };
 		B5534E3F8360E49AF9E95929 /* BuiltInDisplaySelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4DAEEB3B2A18D4037DC1190 /* BuiltInDisplaySelectionTests.swift */; };
 		B8A44D2413BA6271C949855B /* MetricObservationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 887CA443C973821A498BE04D /* MetricObservationCoordinatorTests.swift */; };
+		BD46EB362DC3344B78F9F8DA /* ReplacementLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A76F492D5B49B84E00002DD7 /* ReplacementLog.swift */; };
 		C9E37D00D1CFE1BFB23312C2 /* ReplacementDecisionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E47F3E84C23B2FC440D1C064 /* ReplacementDecisionTests.swift */; };
 		CA04D709D9BCE9BC8B05C8E5 /* HUDLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2D472F526C0DAC284D47D17 /* HUDLayoutTests.swift */; };
 		CBC62BF7CF16CD4D9173AABD /* IndicatorPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676FC60D70A0C0EED627A1AA /* IndicatorPresentationTests.swift */; };
@@ -72,6 +73,7 @@
 		A2D472F526C0DAC284D47D17 /* HUDLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUDLayoutTests.swift; sourceTree = "<group>"; };
 		A3B886483D7BDAF5EE702CB4 /* MonitoradCoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MonitoradCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A5F6BB75B838384688F84C9D /* MediaKeyEventTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaKeyEventTap.swift; sourceTree = "<group>"; };
+		A76F492D5B49B84E00002DD7 /* ReplacementLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplacementLog.swift; sourceTree = "<group>"; };
 		B4DAEEB3B2A18D4037DC1190 /* BuiltInDisplaySelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltInDisplaySelectionTests.swift; sourceTree = "<group>"; };
 		B671FFCA6820B4F9D424B463 /* DisplayBrightnessMetricTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayBrightnessMetricTests.swift; sourceTree = "<group>"; };
 		B69A8086BD7D99040AFE5764 /* IndicatorPaletteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPaletteTests.swift; sourceTree = "<group>"; };
@@ -204,6 +206,7 @@
 				A5F6BB75B838384688F84C9D /* MediaKeyEventTap.swift */,
 				65660DD7E6AB13B0F18DC1FE /* MonitoradApp.swift */,
 				D5976689ED97B32C8A661ED5 /* PopoverController.swift */,
+				A76F492D5B49B84E00002DD7 /* ReplacementLog.swift */,
 				B82E05546F92EEA709F3F078 /* StatusItemController.swift */,
 			);
 			path = MonitoradApp;
@@ -361,6 +364,7 @@
 				4C9D11552A536792A61E3F82 /* MediaKeyEventTap.swift in Sources */,
 				407C3F3C57AC57B4032B1E02 /* MonitoradApp.swift in Sources */,
 				A20D2528EF0D8024F1B2350F /* PopoverController.swift in Sources */,
+				BD46EB362DC3344B78F9F8DA /* ReplacementLog.swift in Sources */,
 				8BC39BCFB65F2586DE5121C5 /* StatusItemController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

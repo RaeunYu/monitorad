@@ -34,6 +34,19 @@ final class BatteryMetricTests: XCTestCase {
         XCTAssertFalse(BatteryMetricID.isBatteryMetric("display-brightness"))
     }
 
+    func testBatteryMetricIDValidatesDeviceAddressFormat() {
+        XCTAssertTrue(BatteryMetricID.isValidDeviceAddress("04-69-f8-d4-2e-8a"))
+        XCTAssertTrue(BatteryMetricID.isValidDeviceAddress("AA-BB-CC-DD-EE-01"))
+        XCTAssertTrue(BatteryMetricID.isBatteryMetric("battery:04-69-f8-d4-2e-8a"))
+
+        // `battery:` + DeviceAddress 형식이 아니면 오염 ID로 보고 거부한다.
+        XCTAssertFalse(BatteryMetricID.isBatteryMetric("battery:garbage"))
+        XCTAssertFalse(BatteryMetricID.isBatteryMetric("battery:04-69"))
+        XCTAssertFalse(BatteryMetricID.isBatteryMetric("battery:04:69:f8:d4:2e:8a"))
+        XCTAssertFalse(BatteryMetricID.isBatteryMetric("battery:04-69-f8-d4-2e-8g"))
+        XCTAssertFalse(BatteryMetricID.isBatteryMetric("battery:04-69-f8-d4-2e"))
+    }
+
     // MARK: - BatteryReading
 
     func testConnectedBatteryReadingShowsPercentAndProgress() {
@@ -94,7 +107,7 @@ final class BatteryMetricTests: XCTestCase {
     }
 
     func testNormalizedSelectionDedupesBatteryIDs() {
-        let batteryID = BatteryMetricID.id(deviceID: "device-a")
+        let batteryID = BatteryMetricID.id(deviceID: "aa-bb-cc-dd-ee-01")
         let normalized = MonitoradSettings.normalizedSelection(
             [batteryID, batteryID, MetricID.volume],
             knownMetricIDs: MetricID.builtIn
@@ -103,9 +116,40 @@ final class BatteryMetricTests: XCTestCase {
         XCTAssertEqual(normalized, [batteryID, MetricID.volume])
     }
 
+    func testNormalizedSelectionDropsPollutedBatteryIDs() {
+        let valid = BatteryMetricID.id(deviceID: "aa-bb-cc-dd-ee-01")
+        let normalized = MonitoradSettings.normalizedSelection(
+            ["battery:garbage", valid, "battery:04-69", MetricID.volume],
+            knownMetricIDs: MetricID.builtIn
+        )
+
+        XCTAssertEqual(normalized, [valid, MetricID.volume])
+    }
+
+    func testSettingsStorePersistsBatterySelectionRoundTrip() {
+        let suiteName = "monitorad.battery-tests.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            return XCTFail("UserDefaults suite 생성 실패")
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let batteryID = BatteryMetricID.id(deviceID: "aa-bb-cc-dd-ee-01")
+        let order = [MetricID.volume, batteryID, MetricID.displayBrightness]
+        let store = SettingsStore(defaults: defaults, knownMetricIDs: MetricID.builtIn)
+        store.mutate { $0.selectedMetricIDs = order }
+
+        // 저장 후 새 인스턴스로 reload해도 배터리 ID와 순서가 유지된다(재연결 복원 기반).
+        let reloaded = SettingsStore(defaults: defaults, knownMetricIDs: MetricID.builtIn)
+        XCTAssertEqual(reloaded.settings.selectedMetricIDs, order)
+
+        // 같은 인스턴스의 reload()도 동일하다.
+        store.reload()
+        XCTAssertEqual(store.settings.selectedMetricIDs, order)
+    }
+
     func testNormalizedSelectionMaxThreeIncludesBattery() {
-        let batteryA = BatteryMetricID.id(deviceID: "device-a")
-        let batteryB = BatteryMetricID.id(deviceID: "device-b")
+        let batteryA = BatteryMetricID.id(deviceID: "aa-bb-cc-dd-ee-01")
+        let batteryB = BatteryMetricID.id(deviceID: "aa-bb-cc-dd-ee-02")
         let normalized = MonitoradSettings.normalizedSelection(
             [MetricID.volume, MetricID.displayBrightness, batteryA, batteryB],
             knownMetricIDs: MetricID.builtIn
@@ -117,8 +161,8 @@ final class BatteryMetricTests: XCTestCase {
     // MARK: - 선택 정책(최대 3개에 배터리 포함)
 
     func testSelectionPolicyCountsBatteryTowardThree() {
-        let batteryA = BatteryMetricID.id(deviceID: "device-a")
-        let batteryB = BatteryMetricID.id(deviceID: "device-b")
+        let batteryA = BatteryMetricID.id(deviceID: "aa-bb-cc-dd-ee-01")
+        let batteryB = BatteryMetricID.id(deviceID: "aa-bb-cc-dd-ee-02")
         let known = MetricID.builtIn + [batteryA, batteryB]
 
         // 볼륨+밝기(2개) 상태에서 배터리를 선택하면 3개가 된다.
@@ -195,7 +239,7 @@ final class BatteryMetricTests: XCTestCase {
     }
 
     func testPresentationPlaceholderReasonForDisconnectedBattery() {
-        let batteryID = BatteryMetricID.id(deviceID: "disconnected-device")
+        let batteryID = BatteryMetricID.id(deviceID: "aa-bb-cc-dd-ee-03")
         let presentation = IndicatorPresentation.resolve(
             metrics: makeMetrics(),
             batteryReadings: [],

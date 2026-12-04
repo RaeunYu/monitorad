@@ -525,13 +525,20 @@ final class AppController {
 
         if let metric = registry.metric(id: metricID) {
             let unavailableReason = metric.availability.unavailableReason
+            // 선택된 행은 정책 사유만으로 비활성한다. 가용성 사유로 체크를 막으면
+            // unavailable 지표(예: 클램쉘 밝기)를 팝오버에서 해제할 수 없게 된다.
+            let selectionDisabledReason = MetricRowPolicy.selectionDisabledReason(
+                isSelected: isSelected,
+                unavailableReason: unavailableReason,
+                policyReason: disabledReason
+            )
             return MetricRowModel(
                 id: metric.id,
                 displayName: metric.displayName,
                 tint: Color(metric.tint),
                 isSelected: isSelected,
                 unavailableReason: unavailableReason,
-                selectionDisabledReason: unavailableReason ?? disabledReason
+                selectionDisabledReason: selectionDisabledReason
             )
         }
 
@@ -544,13 +551,19 @@ final class AppController {
             ?? NSLocalizedString("bluetooth.device.fallbackName", comment: "")
         let unavailableReason = reading?.availability.unavailableReason
             ?? NSLocalizedString("battery.unavailable.disconnected", comment: "")
+        // 배터리 행도 같은 정책: 선택된 미연결 기기는 해제 가능, 미선택 unavailable은 선택 차단.
+        let selectionDisabledReason = MetricRowPolicy.selectionDisabledReason(
+            isSelected: isSelected,
+            unavailableReason: unavailableReason,
+            policyReason: disabledReason
+        )
         return MetricRowModel(
             id: metricID,
             displayName: displayName,
             tint: Color(IndicatorPalette.ringGreen),
             isSelected: isSelected,
             unavailableReason: unavailableReason,
-            selectionDisabledReason: disabledReason
+            selectionDisabledReason: selectionDisabledReason
         )
     }
 }

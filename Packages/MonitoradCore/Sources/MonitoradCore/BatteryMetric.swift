@@ -13,16 +13,26 @@ public enum BatteryMetricID {
         prefix + deviceID
     }
 
-    /// 배터리 지표 식별자에서 DeviceAddress를 꺼낸다. 배터리 지표가 아니면 nil.
+    /// 배터리 지표 식별자에서 DeviceAddress를 꺼낸다.
+    /// 형식이 `battery:` + 유효한 DeviceAddress가 아니면 nil(설정 오염 ID 방어).
     public static func deviceID(from metricID: String) -> String? {
         guard metricID.hasPrefix(prefix) else { return nil }
         let deviceID = String(metricID.dropFirst(prefix.count))
-        return deviceID.isEmpty ? nil : deviceID
+        return isValidDeviceAddress(deviceID) ? deviceID : nil
     }
 
-    /// 배터리 지표 식별자인지.
+    /// 배터리 지표 식별자인지. `battery:` + 유효한 DeviceAddress만 인정한다.
     public static func isBatteryMetric(_ metricID: String) -> Bool {
         deviceID(from: metricID) != nil
+    }
+
+    /// IOKit DeviceAddress 형식(`04-69-f8-d4-2e-8a`처럼 hex 2자리 6쌍, '-' 구분)인지.
+    public static func isValidDeviceAddress(_ deviceID: String) -> Bool {
+        let parts = deviceID.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 6 else { return false }
+        return parts.allSatisfy { part in
+            part.count == 2 && part.allSatisfy(\.isHexDigit)
+        }
     }
 }
 

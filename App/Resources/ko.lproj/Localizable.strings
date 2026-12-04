@@ -44,6 +44,7 @@
 /* 배터리 지표 */
 "battery.unavailable.disconnected" = "기기가 연결되지 않았습니다";
 "battery.unavailable.unreadable" = "배터리 값을 읽을 수 없습니다";
+"popover.battery.supportedDevicesNote" = "배터리 표시는 Apple HID(매직 마우스·키보드·트랙패드) 기기만 지원합니다. iPhone·Apple Watch·AirPods는 지원 예정입니다.";
 
 /* 선택 규칙 */
 "selection.minimum" = "최소 1개는 표시해야 합니다";

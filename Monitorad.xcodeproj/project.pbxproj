@@ -37,6 +37,7 @@
 		981BA5F9FA05F9CDD97F2BB2 /* PopoverDismissPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28BBFB399255C110BF193827 /* PopoverDismissPolicyTests.swift */; };
 		985576A6282C0A1A3675393D /* ReplacementExecutorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F427DE02B02C74DB625521FC /* ReplacementExecutorTests.swift */; };
 		9B2E1E6B113DF71FB4814F80 /* HUDWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEB6A6339A51BA8BE4A4392 /* HUDWindowController.swift */; };
+		9F433AB58DA9CDAFC28AADA8 /* MetricRowPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C63804996E33CB4F8A0A497D /* MetricRowPolicyTests.swift */; };
 		A0F6B1E81C64B7D07BD63FE2 /* BluetoothDeviceMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A6F18CA8E86ECEBF8D7FF42 /* BluetoothDeviceMonitor.swift */; };
 		A18A970B89C5F0B624B78577 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = FD76F919419FCCEF6D509FF0 /* Localizable.strings */; };
 		A18AF97DB9577EBDA6E2A2CF /* ReplacementStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EE41EAFB7C5C3FF93379ED2 /* ReplacementStatusTests.swift */; };
@@ -91,6 +92,7 @@
 		B812B6CD06BC1983D8B9D412 /* HUDDeviceContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUDDeviceContentTests.swift; sourceTree = "<group>"; };
 		B82E05546F92EEA709F3F078 /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
 		C13A185F46EE161217D33FFC /* MonitoradCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MonitoradCore; path = Packages/MonitoradCore; sourceTree = SOURCE_ROOT; };
+		C63804996E33CB4F8A0A497D /* MetricRowPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricRowPolicyTests.swift; sourceTree = "<group>"; };
 		C9629474B8A221847C77981D /* SettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStoreTests.swift; sourceTree = "<group>"; };
 		CB63A910078C57CAF15128F9 /* MediaKeyCommandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaKeyCommandTests.swift; sourceTree = "<group>"; };
 		CB7EBCE78E57E76D78FF1EE2 /* PollingCadenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollingCadenceTests.swift; sourceTree = "<group>"; };
@@ -199,6 +201,7 @@
 				094EC6A89DC64C948206866E /* MenuBarPlacementGuardTests.swift */,
 				887CA443C973821A498BE04D /* MetricObservationCoordinatorTests.swift */,
 				93E08CFFDA9D784B3BCA96D8 /* MetricRegistryTests.swift */,
+				C63804996E33CB4F8A0A497D /* MetricRowPolicyTests.swift */,
 				118A0D61DDE8472187E5EF6E /* MetricSelectionPolicyTests.swift */,
 				45CD2E58BC86F7878854AB9D /* MockAdjustableMetric.swift */,
 				CB7EBCE78E57E76D78FF1EE2 /* PollingCadenceTests.swift */,
@@ -364,6 +367,7 @@
 				21CD105DC6E66E03EF47127A /* MenuBarPlacementGuardTests.swift in Sources */,
 				B8A44D2413BA6271C949855B /* MetricObservationCoordinatorTests.swift in Sources */,
 				447D39F3ACEB16D6B75F535D /* MetricRegistryTests.swift in Sources */,
+				9F433AB58DA9CDAFC28AADA8 /* MetricRowPolicyTests.swift in Sources */,
 				3FC987F8BC77F6713F770AAE /* MetricSelectionPolicyTests.swift in Sources */,
 				9141DE25E9D826F99DAB3510 /* MockAdjustableMetric.swift in Sources */,
 				FD7ABFA136749A0810F91DE3 /* PollingCadenceTests.swift in Sources */,

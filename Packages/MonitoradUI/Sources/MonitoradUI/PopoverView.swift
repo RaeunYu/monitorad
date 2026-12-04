@@ -55,6 +55,12 @@ public struct PopoverView: View {
                     onMove: { movingID in model.onMoveMetric?(movingID, row.id) }
                 )
             }
+            // 비-HID(iPhone/Watch/AirPods)는 공개 경로가 없어 배터리 표시를 지원하지 않는다.
+            Text(String(localized: "popover.battery.supportedDevicesNote"))
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
         }
     }
 

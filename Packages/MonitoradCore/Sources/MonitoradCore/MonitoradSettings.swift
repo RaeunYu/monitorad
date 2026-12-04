@@ -65,14 +65,17 @@ public struct MonitoradSettings: Codable, Equatable {
     }
 
     /// 지표 선택 목록을 다음 순서로 보정한다.
-    /// 1. registry에 없는 식별자를 버린다. 2. 중복을 버리고 첫 등장 순서를 유지한다.
+    /// 1. registry에 없는 식별자를 버린다. 단 배터리 지표(`battery:`)는 연결이 끊겨도
+    ///    DeviceAddress 기반 선택을 유지해야 재연결 시 복원되므로 유지한다.
+    /// 2. 중복을 버리고 첫 등장 순서를 유지한다.
     /// 3. 최대 3개로 자른다. 4. 비어 있으면 기본 지표(또는 registry 순서)로 최소 1개를 채운다.
     public static func normalizedSelection(_ ids: [String], knownMetricIDs: [String]) -> [String] {
         let known = Set(knownMetricIDs)
         var result: [String] = []
         var seen = Set<String>()
         for id in ids {
-            guard known.contains(id), !seen.contains(id) else { continue }
+            let isKnown = known.contains(id) || BatteryMetricID.isBatteryMetric(id)
+            guard isKnown, !seen.contains(id) else { continue }
             seen.insert(id)
             result.append(id)
         }

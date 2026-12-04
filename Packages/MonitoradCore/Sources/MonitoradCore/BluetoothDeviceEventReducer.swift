@@ -9,7 +9,11 @@ public struct BluetoothDeviceEventReducer {
     private var knownDevices: [String: BluetoothDeviceInfo]
 
     public init(seedDevices: [BluetoothDeviceInfo] = []) {
-        self.knownDevices = Dictionary(uniqueKeysWithValues: seedDevices.map { ($0.id, $0) })
+        // 같은 DeviceAddress가 중복으로 들어와도 크래시하지 않도록 id 기준으로 dedupe한다.
+        self.knownDevices = [:]
+        for device in seedDevices {
+            knownDevices[device.id] = device
+        }
     }
 
     /// 시작 시점의 연결 기기를 baseline으로 등록한다(HUD 없음).

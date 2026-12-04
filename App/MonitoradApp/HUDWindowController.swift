@@ -31,9 +31,11 @@ final class HUDWindowController {
 
     /// 관측된 지표 변화를 HUD로 표시한다.
     /// 같은 지표가 표시 중이면 패널을 새로 만들지 않고 값만 갱신하고 타이머를 리셋한다.
+    /// `value`는 0...1 정규화 계약이며 여기서 clamp해 비정상 입력이 글리프/미터로 새지 않게 한다.
     func show(metricID: String, value: Double, isMuted: Bool) {
+        let clampedValue = min(max(value, 0), 1)
         show(
-            content: .metric(metricID: metricID, value: value, isMuted: isMuted),
+            content: .metric(metricID: metricID, value: clampedValue, isMuted: isMuted),
             screen: targetScreen()
         )
     }

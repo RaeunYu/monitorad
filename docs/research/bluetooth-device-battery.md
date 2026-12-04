@@ -98,3 +98,52 @@ R's Magic Keyboard 2 Bluetooth 63
 
 - 로컬: `ioreg -r -c AppleDeviceManagementHIDEventService -l` 출력(위 표), macOS SDK `IOKit.framework`(`IOServiceAddMatchingNotification`, `IONotificationPortCreate`, `IORegistryEntryCreateCFProperties`).
 - 관련 이슈: #20(블루투스 기기 연결 HUD), #7(블루투스 배터리 메뉴바 지표), #4(legacy HUD 기반).
+
+## 비-HID 기기(iPhone·Apple Watch·AirPods) 배터리 조사 (#7)
+
+조사일: 2026-12-04. 결론: **현재 macOS 26에서 공개 API로 비-HID 블루투스 기기의 배터리를 안정적으로 읽는 경로가 없다.** #7은 Apple HID(Magic) 기기 배터리를 메뉴바 지표로 구현하고, 비-HID 실제 구현은 후속 스파이크로 남긴다(이슈 범위: 조사만).
+
+### 확인 결과
+
+1. **공개 IOBluetooth 헤더에 배터리 API 없음**
+
+   ```bash
+   SDK=$(xcrun --show-sdk-path)
+   grep -rn "Battery" "$SDK/System/Library/Frameworks/IOBluetooth.framework/Headers"
+   # 출력 없음(exit 1)
+   ```
+
+   `IOBluetoothDevice`는 이름/주소/RSSI/서비스 등만 노출하고 배터리 프로퍼티가 없다.
+
+2. **`system_profiler SPBluetoothDataType`의 Battery Level 필드 없음(연결 시에도)**
+
+   ```bash
+   system_profiler SPBluetoothDataType | grep -in battery
+   # 출력 없음(exit 1)
+   ```
+
+   연결된 Magic Keyboard 2·Magic Mouse 출력에는 `Address`, `Vendor ID`, `Product ID`,
+   `Firmware Version`, `Minor Type`, `Services`만 있고 **Battery Level 필드가 없다**.
+   Not Connected 목록(iPhoneR, 알랭워치, QCY 이어폰 등)은 `Address`/`RSSI` 정도만 나온다.
+   일부 macOS 버전/기기에서 `Battery Level`이 보인다는 보고가 있으나, 이 Mac(macOS 26)에서는
+   연결 HID 기기에도 노출되지 않아 신뢰할 수 있는 경로로 쓰기 어렵다(버전 의존).
+
+3. **레지스트리 경로는 Apple HID 전용**: ``AppleDeviceManagementHIDEventService``에는 Apple HID
+   (Magic Keyboard/Mouse/Trackpad)만 나타났고 iPhone/Watch/AirPods는 없었다(위 표 참고).
+
+4. **private 경로의 취약성**: bluetoothd·IOBluetooth 내부 배터리 필드, ControlCenter/SystemBanner
+   내부 알림은 공개 API가 아니며 entitlement/서명·OS 업데이트에 취약하다. App Store/notarization
+   배포와 장기 유지보수 리스크가 커서 v2에서는 채택하지 않는다.
+
+5. **권한·갱신 주기**:
+   - 공개 IOKit 경로: 추가 권한 불필요, 연결 시점 스냅샷 + 30초 폴링(#7 구현).
+   - `system_profiler`: 추가 권한은 없지만 프로세스 실행 비용(수 초)과 알림 부재로 상시 갱신에 부적합.
+   - private API/알림: 권한·entitlement 요구가 불투명하고 OS별로 깨지기 쉽다.
+
+### 권장안
+
+- Apple HID 기기: #20의 ``BluetoothDevicePropertyParser``/``BluetoothDeviceMonitor`` 경로 재사용
+  (연결/해제 알림 + 30초 폴링). 배터리 읽기 실패·미연결 기기는 링을 제거하고 팝오버에 사유 표시.
+- 비-HID 기기: 실제 구현은 후속(차기) 스파이크로 분리한다. 후보는 (a) macOS 버전별
+  `system_profiler` Battery Level 필드 재확인, (b) Apple이 공개 API를 제공하는지 재조사,
+  (c) private API 채택 시 배포·유지보수 비용 검토. 그때까지 팝오버에서 "지원하지 않는 기기"로 안내한다.

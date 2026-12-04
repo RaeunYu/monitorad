@@ -38,19 +38,31 @@ public struct HUDLayout: Equatable {
     public let iconFrame: CGRect
     /// 카드 로컬 좌표계의 16개 블록 프레임(왼쪽부터).
     public let blockFrames: [CGRect]
+    /// 기기 연결 HUD의 아이콘 프레임(카드 로컬 좌표계).
+    public let deviceIconFrame: CGRect
+    /// 기기 연결 HUD의 이름 텍스트 프레임(카드 로컬 좌표계).
+    public let deviceNameFrame: CGRect
+    /// 기기 연결 HUD의 배터리 % 텍스트 프레임(카드 로컬 좌표계).
+    public let batteryPercentFrame: CGRect
 
     public init(
         cardFrame: CGRect,
         iconZoneFrame: CGRect,
         barZoneFrame: CGRect,
         iconFrame: CGRect,
-        blockFrames: [CGRect]
+        blockFrames: [CGRect],
+        deviceIconFrame: CGRect,
+        deviceNameFrame: CGRect,
+        batteryPercentFrame: CGRect
     ) {
         self.cardFrame = cardFrame
         self.iconZoneFrame = iconZoneFrame
         self.barZoneFrame = barZoneFrame
         self.iconFrame = iconFrame
         self.blockFrames = blockFrames
+        self.deviceIconFrame = deviceIconFrame
+        self.deviceNameFrame = deviceNameFrame
+        self.batteryPercentFrame = batteryPercentFrame
     }
 
     /// 화면 `visibleFrame` 기준 하단 중앙에 카드를 배치한 레이아웃.
@@ -100,6 +112,17 @@ public struct HUDLayout: Equatable {
             height: Self.iconSize
         )
 
+        // 기기 연결 HUD: 아이콘 → 이름 → 배터리 % 순으로 아이콘 존 안에 배치한다.
+        let deviceIconSize = CGSize(width: 64, height: 56)
+        let deviceIconFrame = CGRect(
+            x: (size.width - deviceIconSize.width) / 2,
+            y: verticalPadding + 4,
+            width: deviceIconSize.width,
+            height: deviceIconSize.height
+        )
+        let deviceNameFrame = CGRect(x: 10, y: verticalPadding + 66, width: size.width - 20, height: 18)
+        let batteryPercentFrame = CGRect(x: 10, y: verticalPadding + 86, width: size.width - 20, height: 14)
+
         let rowWidth = CGFloat(Self.blockCount) * Self.blockSize
             + CGFloat(Self.blockCount - 1) * Self.blockSpacing
         let startX = max(Self.horizontalInset, (size.width - rowWidth) / 2)
@@ -118,7 +141,10 @@ public struct HUDLayout: Equatable {
             iconZoneFrame: iconZone,
             barZoneFrame: barZone,
             iconFrame: iconFrame,
-            blockFrames: blocks
+            blockFrames: blocks,
+            deviceIconFrame: deviceIconFrame,
+            deviceNameFrame: deviceNameFrame,
+            batteryPercentFrame: batteryPercentFrame
         )
     }
 }

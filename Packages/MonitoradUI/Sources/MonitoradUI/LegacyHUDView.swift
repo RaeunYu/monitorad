@@ -1,3 +1,4 @@
+import AppKit
 import MonitoradCore
 import SwiftUI
 
@@ -28,8 +29,21 @@ public struct LegacyHUDView: View {
             RoundedRectangle(cornerRadius: HUDLayout.cornerRadius, style: .continuous)
                 .fill(cardFill)
             Canvas { context, _ in
-                drawGlyph(in: context)
-                drawBlocks(in: context)
+                switch model.content {
+                case let .metric(metricID, value, isMuted):
+                    drawGlyph(in: context, metricID: metricID, value: value, isMuted: isMuted)
+                    drawBlocks(in: context, value: value)
+                case let .deviceConnection(device):
+                    // 배터리를 읽을 수 있을 때만 16블록 미터를 그린다(없으면 생략).
+                    if let batteryValue = device.batteryValue {
+                        drawBlocks(in: context, value: batteryValue)
+                    }
+                case nil:
+                    break
+                }
+            }
+            if case let .deviceConnection(device) = model.content {
+                deviceOverlay(for: device)
             }
         }
         .frame(width: HUDLayout.cardSize.width, height: HUDLayout.cardSize.height)
@@ -37,11 +51,51 @@ public struct LegacyHUDView: View {
         .allowsHitTesting(false)
     }
 
-    private func drawGlyph(in context: GraphicsContext) {
+    /// 기기 연결 HUD: 기기 아이콘·이름·배터리 %를 같은 카드 안에 그린다.
+    private func deviceOverlay(for device: BluetoothDeviceInfo) -> some View {
+        let presentation = DeviceHUDPresentation(device: device)
+        return ZStack {
+            Image(systemName: availableSymbolName(fallback: presentation.symbolName))
+                .font(.system(size: 40, weight: .regular))
+                .foregroundStyle(Color.primary.opacity(HUDLayout.iconOpacity))
+                .frame(width: layout.deviceIconFrame.width, height: layout.deviceIconFrame.height)
+                .position(x: layout.deviceIconFrame.midX, y: layout.deviceIconFrame.midY)
+
+            Text(presentation.name)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.primary.opacity(0.9))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(width: layout.deviceNameFrame.width, height: layout.deviceNameFrame.height)
+                .position(x: layout.deviceNameFrame.midX, y: layout.deviceNameFrame.midY)
+
+            if let batteryText = presentation.batteryText {
+                Text(batteryText)
+                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Color.primary.opacity(0.6))
+                    .frame(width: layout.batteryPercentFrame.width, height: layout.batteryPercentFrame.height)
+                    .position(x: layout.batteryPercentFrame.midX, y: layout.batteryPercentFrame.midY)
+            }
+        }
+        .frame(width: HUDLayout.cardSize.width, height: HUDLayout.cardSize.height)
+    }
+
+    /// SF Symbol이 이 macOS에 없으면 일반 블루투스 기기 아이콘으로 폴백한다(빈 아이콘 방지).
+    private func availableSymbolName(fallback symbolName: String) -> String {
+        guard NSImage(systemSymbolName: symbolName, accessibilityDescription: nil) == nil else {
+            return symbolName
+        }
+        let fallbackName = BluetoothDeviceKind.other.symbolName
+        return NSImage(systemSymbolName: fallbackName, accessibilityDescription: nil) == nil
+            ? "circle.dashed"
+            : fallbackName
+    }
+
+    private func drawGlyph(in context: GraphicsContext, metricID: String, value: Double, isMuted: Bool) {
         guard let glyph = LegacyGlyphGeometry.glyph(
-            forMetricID: model.metricID,
-            isMuted: model.isMuted,
-            value: model.value
+            forMetricID: metricID,
+            isMuted: isMuted,
+            value: value
         ) else {
             return
         }
@@ -65,8 +119,8 @@ public struct LegacyHUDView: View {
         }
     }
 
-    private func drawBlocks(in context: GraphicsContext) {
-        let filledCount = HUDLayout.filledBlockCount(for: model.value)
+    private func drawBlocks(in context: GraphicsContext, value: Double) {
+        let filledCount = HUDLayout.filledBlockCount(for: value)
         for (index, frame) in layout.blockFrames.enumerated() {
             let color = Color.primary.opacity(index < filledCount ? 0.9 : 0.22)
             let block = Path(roundedRect: frame, cornerRadius: 1.0, style: .continuous)

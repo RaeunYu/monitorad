@@ -84,7 +84,8 @@ public struct LegacyHUDView: View {
                 .position(x: layout.deviceIconFrame.midX, y: layout.deviceIconFrame.midY)
 
             Text(presentation.name)
-                .font(.system(size: 13, weight: .semibold))
+                // 사용자 요청: 기기 카드 텍스트만 13→15pt(+2)로 확대한다(메트릭 HUD 폰트는 그대로).
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Color.primary.opacity(0.9))
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -93,7 +94,7 @@ public struct LegacyHUDView: View {
 
             if presentation.showsBattery, let batteryText = presentation.batteryText {
                 Text(batteryText)
-                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
                     .foregroundStyle(Color.primary.opacity(0.6))
                     .frame(width: layout.batteryPercentFrame.width, height: layout.batteryPercentFrame.height)
                     .position(x: layout.batteryPercentFrame.midX, y: layout.batteryPercentFrame.midY)
@@ -101,7 +102,7 @@ public struct LegacyHUDView: View {
 
             if let statusText = presentation.statusText {
                 Text(statusText)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Color.primary.opacity(0.72))
                     .frame(width: layout.deviceStatusFrame.width, height: layout.deviceStatusFrame.height)
                     .position(x: layout.deviceStatusFrame.midX, y: layout.deviceStatusFrame.midY)

@@ -50,6 +50,8 @@ final class AppController {
     func start() {
         configurePopoverCallbacks()
         popoverController.prepareForShow = { [weak self] in
+            // 팝오버를 열 때 최신 배터리 스냅샷을 강제 갱신해 초기 타이밍/폴링 지연을 제거한다.
+            self?.bluetoothMonitor?.refreshNow()
             self?.refreshPopoverState()
         }
         statusItemController.install { [weak self] in
@@ -229,8 +231,14 @@ final class AppController {
         for device in devices {
             batteryDeviceCache[device.id] = device
         }
+        BluetoothDebugDump.logDevices(devices, label: "updateBatteryReadings")
+        BluetoothDebugDump.logReadings(batteryReadings, label: "updateBatteryReadings")
+        BluetoothDebugDump.log(
+            "updateBatteryReadings cacheKeys=[\(batteryDeviceCache.keys.sorted().joined(separator: ", "))]"
+        )
         refreshIndicator()
-        if popoverController.isShown {
+        if popoverController.isShown || BluetoothDebugDump.isEnabled {
+            // 디버그 모드에서는 팝오버가 닫혀 있어도 행 계산 결과를 덤프해 원인을 볼 수 있게 한다.
             refreshPopoverRows()
         }
     }
@@ -271,10 +279,16 @@ final class AppController {
                 guard let reading = batteryReadings.first(where: { $0.metricID == metricID }),
                       reading.availability.isAvailable
                 else {
-                    popoverModel.statusMessage = batteryReadings
-                        .first { $0.metricID == metricID }?
-                        .availability.unavailableReason
-                        ?? NSLocalizedString("battery.unavailable.disconnected", comment: "")
+                    if let unavailableReason = batteryReadings
+                        .first(where: { $0.metricID == metricID })?
+                        .availability.unavailableReason {
+                        popoverModel.statusMessage = unavailableReason
+                    } else {
+                        popoverModel.statusMessage = NSLocalizedString(
+                            "battery.unavailable.disconnected",
+                            comment: ""
+                        )
+                    }
                     return
                 }
             }
@@ -501,69 +515,31 @@ final class AppController {
         let selected = settings.selectedMetricIDs
         let knownMetricIDs = knownMetricIDsForSelection()
 
-        // 선택 순서 → 나머지 조작 지표 → 나머지 연결된 배터리 기기 순으로 행을 만든다.
-        var orderedIDs: [String] = selected
-        orderedIDs += registry.metrics.map(\.id).filter { !selected.contains($0) }
-        orderedIDs += batteryReadings.map(\.metricID).filter { !selected.contains($0) }
-
-        popoverModel.rows = orderedIDs.compactMap { metricID in
-            rowModel(for: metricID, selected: selected, knownMetricIDs: knownMetricIDs)
-        }
-    }
-
-    private func rowModel(
-        for metricID: String,
-        selected: [String],
-        knownMetricIDs: [String]
-    ) -> MetricRowModel? {
-        let isSelected = selected.contains(metricID)
-        let disabledReason = MetricSelectionPolicy.selectionDisabledReason(
-            metricID,
+        // 행 생성은 Core 순수 함수가 담당한다(배터리 가용성·선택 정책 사유 일관성).
+        let descriptors = PopoverRowPresentation.rows(
             selectedIDs: selected,
+            metrics: registry.metrics,
+            batteryReadings: batteryReadings,
+            batteryDeviceCache: batteryDeviceCache,
             knownMetricIDs: knownMetricIDs
         )
+        BluetoothDebugDump.log(
+            "refreshPopoverRows selected=[\(selected.joined(separator: ", "))] "
+                + "known=[\(knownMetricIDs.joined(separator: ", "))] "
+                + "readings=\(batteryReadings.count)대 cacheKeys=\(batteryDeviceCache.count)"
+        )
+        BluetoothDebugDump.logRows(descriptors, label: "refreshPopoverRows")
 
-        if let metric = registry.metric(id: metricID) {
-            let unavailableReason = metric.availability.unavailableReason
-            // 선택된 행은 정책 사유만으로 비활성한다. 가용성 사유로 체크를 막으면
-            // unavailable 지표(예: 클램쉘 밝기)를 팝오버에서 해제할 수 없게 된다.
-            let selectionDisabledReason = MetricRowPolicy.selectionDisabledReason(
-                isSelected: isSelected,
-                unavailableReason: unavailableReason,
-                policyReason: disabledReason
-            )
-            return MetricRowModel(
-                id: metric.id,
-                displayName: metric.displayName,
-                tint: Color(metric.tint),
-                isSelected: isSelected,
-                unavailableReason: unavailableReason,
-                selectionDisabledReason: selectionDisabledReason
+        popoverModel.rows = descriptors.map { descriptor in
+            MetricRowModel(
+                id: descriptor.id,
+                displayName: descriptor.displayName,
+                tint: descriptor.metricTint.map { Color($0) } ?? Color(IndicatorPalette.ringGreen),
+                isSelected: descriptor.isSelected,
+                unavailableReason: descriptor.unavailableReason,
+                selectionDisabledReason: descriptor.selectionDisabledReason
             )
         }
-
-        guard BatteryMetricID.isBatteryMetric(metricID) else { return nil }
-        let deviceID = BatteryMetricID.deviceID(from: metricID)
-        let reading = batteryReadings.first { $0.metricID == metricID }
-        let cachedDevice = deviceID.flatMap { batteryDeviceCache[$0] }
-        let displayName = reading?.name
-            ?? cachedDevice?.name
-            ?? NSLocalizedString("bluetooth.device.fallbackName", comment: "")
-        let unavailableReason = reading?.availability.unavailableReason
-            ?? NSLocalizedString("battery.unavailable.disconnected", comment: "")
-        // 배터리 행도 같은 정책: 선택된 미연결 기기는 해제 가능, 미선택 unavailable은 선택 차단.
-        let selectionDisabledReason = MetricRowPolicy.selectionDisabledReason(
-            isSelected: isSelected,
-            unavailableReason: unavailableReason,
-            policyReason: disabledReason
-        )
-        return MetricRowModel(
-            id: metricID,
-            displayName: displayName,
-            tint: Color(IndicatorPalette.ringGreen),
-            isSelected: isSelected,
-            unavailableReason: unavailableReason,
-            selectionDisabledReason: selectionDisabledReason
-        )
     }
+
 }

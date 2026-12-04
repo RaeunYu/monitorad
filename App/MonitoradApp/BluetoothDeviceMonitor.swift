@@ -101,10 +101,12 @@ final class BluetoothDeviceMonitor {
         }
 
         started = true
+        BluetoothDebugDump.log("monitor.start 성공: 알림 포트 등록 완료")
         // 등록 직후 iterator를 비우며 기존 연결을 baseline으로 등록한다(HUD 없음).
         drainAdded(addedIterator, emitEvents: false)
         drainRemoved(removedIterator, emitEvents: false)
         Self.logger.info("블루투스 기기 모니터 시작(baseline=\(self.reducer.knownIDs.count)대)")
+        BluetoothDebugDump.log("monitor.start baseline=\(self.reducer.knownIDs.count)대")
         notifyDevicesChanged()
         startPolling()
     }
@@ -133,6 +135,13 @@ final class BluetoothDeviceMonitor {
     func restart() {
         stop()
         start()
+    }
+
+    /// 현재 레지스트리 스냅샷을 즉시 다시 읽어 onDevicesChanged로 전달한다.
+    /// 팝오버를 열 때 초기 타이밍/폴링 지연으로 오래된 배터리 상태가 보이는 것을 막는다.
+    func refreshNow() {
+        BluetoothDebugDump.log("monitor.refreshNow() 호출")
+        notifyDevicesChanged()
     }
 
     // MARK: - IOKit 알림 콜백
@@ -211,9 +220,13 @@ final class BluetoothDeviceMonitor {
     /// 현재 연결된 BT HID 기기 스냅샷(배터리 포함).
     /// 레지스트리 enumerate/속성 read가 실패하면 nil을 반환해 호출자가 오판하지 않게 한다.
     private func readCurrentDevices() -> [BluetoothDeviceInfo]? {
-        guard let matching = IOServiceMatching(Self.serviceClass) else { return nil }
+        guard let matching = IOServiceMatching(Self.serviceClass) else {
+            BluetoothDebugDump.log("readCurrentDevices nil: IOServiceMatching 실패")
+            return nil
+        }
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS else {
+            BluetoothDebugDump.log("readCurrentDevices nil: IOServiceGetMatchingServices 실패")
             return nil
         }
         defer { IOObjectRelease(iterator) }
@@ -234,7 +247,11 @@ final class BluetoothDeviceMonitor {
                 devices.append(device)
             }
         }
-        guard !sawReadFailure else { return nil }
+        guard !sawReadFailure else {
+            BluetoothDebugDump.log("readCurrentDevices nil: 속성 read 실패(sawReadFailure) devicesSoFar=\(devices.count)대")
+            return nil
+        }
+        BluetoothDebugDump.log("readCurrentDevices 성공: \(devices.count)대")
         return devices
     }
 
@@ -242,8 +259,17 @@ final class BluetoothDeviceMonitor {
 
     /// 현재 연결 기기/배터리 스냅샷을 콜백으로 전달한다.
     private func notifyDevicesChanged() {
-        guard started, let onDevicesChanged, let devices = readCurrentDevices() else { return }
-        onDevicesChanged(devices)
+        guard started else {
+            BluetoothDebugDump.log("notifyDevicesChanged skip: started=false")
+            return
+        }
+        guard onDevicesChanged != nil else {
+            BluetoothDebugDump.log("notifyDevicesChanged skip: onDevicesChanged=nil")
+            return
+        }
+        guard let devices = readCurrentDevices() else { return }
+        BluetoothDebugDump.logDevices(devices, label: "notifyDevicesChanged")
+        onDevicesChanged?(devices)
     }
 
     private func startPolling() {

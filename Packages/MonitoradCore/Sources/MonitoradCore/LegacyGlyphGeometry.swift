@@ -4,8 +4,10 @@ import Foundation
 /// legacy HUD 글리프의 실측 비율 상수와 CGPath.
 ///
 /// Apple HUD 자산(OSDUIHelper PDF)을 트레이싱하지 않고, `docs/research/tahoe-hud-feasibility.md`의
-/// 실측 비율로 직접 그린다. design 좌표계는 HUD 카드와 같은 y-down이며, 경로는 원점 기준으로
-/// 정규화되어 `designBounds`가 (0,0)에서 시작한다.
+/// 실측 비율로 직접 그린다. design 좌표계는 HUD 카드와 같은 y-down이다.
+/// 볼륨 글리프 변형(1~3날개·음소거)은 **공통 design 기준 영역**을 공유하며, 경로는 그 영역 안에서
+/// 그린 내용 bbox가 중앙에 오도록 평행 이동된다. 따라서 `designBounds`의 원점은 (0,0)이 아닐 수
+/// 있고, ``scaled(_:toFit:)``는 `designBounds`의 크기·중심만 사용한다(원점 무관).
 public enum LegacyGlyphGeometry {
     /// 글리프 종류.
     public enum Kind: Equatable {

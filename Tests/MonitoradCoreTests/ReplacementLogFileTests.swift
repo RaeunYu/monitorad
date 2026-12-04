@@ -55,6 +55,23 @@ final class ReplacementLogFileTests: XCTestCase {
         XCTAssertTrue(contents.contains("after-truncate"))
     }
 
+    func testFileIsTruncatedWhenExactlyAtLimit() throws {
+        // 한도와 정확히 같은 크기에서도 append 전에 truncate한다(>= 조건).
+        let writer = makeWriter(maxFileSizeBytes: 100)
+        try FileManager.default.createDirectory(
+            at: writer.fileURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try Data(repeating: 0x61, count: 100).write(to: writer.fileURL)
+
+        XCTAssertTrue(writer.append(level: "INFO", message: "after-exact-limit"))
+
+        let contents = try String(contentsOf: writer.fileURL, encoding: .utf8)
+        XCTAssertFalse(contents.contains(String(repeating: "a", count: 100)))
+        XCTAssertTrue(contents.contains("after-exact-limit"))
+        XCTAssertLessThan(try XCTUnwrap(writer.currentFileSize()), 100)
+    }
+
     func testDefaultMaxSizeIs512KB() {
         XCTAssertEqual(ReplacementLogFile.defaultMaxFileSizeBytes, 512 * 1024)
     }

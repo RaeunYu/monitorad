@@ -40,7 +40,7 @@ public final class ReplacementLogFile {
     }
 
     /// 한 줄을 append한다. 성공 여부를 반환한다.
-    /// 파일 크기가 한도를 넘으면 기존 파일을 지운 뒤 새 파일로 시작한다.
+    /// 파일 크기가 한도 이상(≥)이면 기존 파일을 지운 뒤 새 파일로 시작한다.
     @discardableResult
     public func append(level: String, message: String, date: Date = Date()) -> Bool {
         do {
@@ -48,7 +48,7 @@ public final class ReplacementLogFile {
                 at: fileURL.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
-            if let size = currentFileSize(), size > maxFileSizeBytes {
+            if let size = currentFileSize(), size >= maxFileSizeBytes {
                 try? fileManager.removeItem(at: fileURL)
             }
 

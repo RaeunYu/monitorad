@@ -203,6 +203,13 @@ final class BluetoothDeviceHUDPresentationTests: XCTestCase {
         XCTAssertNil(HUDContent.metric(metricID: MetricID.volume, value: 0.5, isMuted: false).deviceInfo)
     }
 
+    func testReducerSeedDeduplicatesByDeviceID() {
+        var reducer = BluetoothDeviceEventReducer(seedDevices: [device(), device()])
+
+        XCTAssertEqual(reducer.knownIDs, ["04-69-f8-d4-2e-8a"])
+        XCTAssertNil(reducer.connected(device()))
+    }
+
     func testReconcileRemovesDisappearedDeviceAndAllowsReconnect() {
         // terminated 서비스 속성 read가 실패한 상황을 흉내낸다: 현재 스냅샷에 기기가 없음.
         var reducer = BluetoothDeviceEventReducer(seedDevices: [device()])

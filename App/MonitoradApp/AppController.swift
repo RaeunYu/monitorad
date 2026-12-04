@@ -21,6 +21,10 @@ final class AppController {
     private var mediaKeyTap: MediaKeyEventTap?
     /// 블루투스 기기 연결 HUD를 감지하는 IOKit 모니터.
     private var bluetoothMonitor: BluetoothDeviceMonitor?
+    /// 메뉴바 배터리 지표용 최신 배터리 스냅샷(연결된 기기만).
+    private var batteryReadings: [BatteryReading] = []
+    /// 연결 해제 후에도 팝오버에 이름/사유를 보여 주기 위한 마지막 기기 스냅샷.
+    private var batteryDeviceCache: [String: BluetoothDeviceInfo] = [:]
     /// 앱 시작 직후 초기 관측 콜백으로 HUD가 뜨지 않도록 하는 가드.
     private var isHUDReadyForObservation = false
 
@@ -75,7 +79,8 @@ final class AppController {
                 self.refreshPopoverState()
             }
         }
-        // 디스플레이 구성 변경·슬립/웨이크 후에도 replacement가 복구되도록 재평가한다.
+        // 디스플레이 구성 변경: HUD 표시 화면·replacement tap을 재평가한다(BT 모니터 재시작 없음).
+        // 슬립/웨이크는 아래 workspaceWakeObserver에서 replacement와 BT 모니터를 함께 재구독한다.
         screenParametersObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil,
@@ -172,8 +177,12 @@ final class AppController {
     }
 
     private func refreshIndicator() {
-        let selectedMetrics = registry.resolveAll(selectedIDs: settingsStore.settings.selectedMetricIDs)
-        let presentation = IndicatorPresentation.resolve(selectedMetrics: selectedMetrics)
+        // ADR-0003: 조작 지표와 배터리 지표를 합산해 선택 순서대로 최대 3개 링을 만든다.
+        let presentation = IndicatorPresentation.resolve(
+            metrics: registry.metrics,
+            batteryReadings: batteryReadings,
+            selectedIDs: settingsStore.settings.selectedMetricIDs
+        )
         statusItemController.update(presentation: presentation)
     }
 
@@ -202,12 +211,38 @@ final class AppController {
                 self?.hudController.show(disconnectedDevice: device)
             }
         )
+        monitor.onDevicesChanged = { [weak self] devices in
+            self?.updateBatteryReadings(devices)
+        }
         monitor.start()
         bluetoothMonitor = monitor
     }
 
     private func showBluetoothDeviceHUD(_ device: BluetoothDeviceInfo) {
         hudController.show(device: device)
+    }
+
+    /// 모니터 스냅샷으로 메뉴바 배터리 지표와 팝오버 사유를 갱신한다.
+    /// 연결 해제된 기기는 스냅샷에서 빠져 링이 제거되고, 마지막 이름은 캐시해 사유 표시에 쓴다.
+    private func updateBatteryReadings(_ devices: [BluetoothDeviceInfo]) {
+        batteryReadings = BatteryReading.readings(from: devices)
+        for device in devices {
+            batteryDeviceCache[device.id] = device
+        }
+        refreshIndicator()
+        if popoverController.isShown {
+            refreshPopoverRows()
+        }
+    }
+
+    /// 선택 정책에 쓰는 known 지표 ID: 내장 지표 + 현재 연결 배터리 + 마지막으로 본 배터리.
+    /// 배터리 ID는 DeviceAddress 기반이라 연결이 끊겨도 유지된다.
+    private func knownMetricIDsForSelection() -> [String] {
+        var ids = registry.ids
+        ids += batteryReadings.map(\.metricID)
+        ids += batteryDeviceCache.keys.map(BatteryMetricID.id(deviceID:))
+        var seen = Set<String>()
+        return ids.filter { seen.insert($0).inserted }
     }
 
     // MARK: - 설정 변경
@@ -225,22 +260,36 @@ final class AppController {
     private func toggleMetric(_ metricID: String) {
         let current = settingsStore.settings
         let isSelected = current.selectedMetricIDs.contains(metricID)
+        let knownMetricIDs = knownMetricIDsForSelection()
 
-        if !isSelected, let metric = registry.metric(id: metricID), !metric.availability.isAvailable {
-            popoverModel.statusMessage = metric.availability.unavailableReason
-            return
+        if !isSelected {
+            if let metric = registry.metric(id: metricID), !metric.availability.isAvailable {
+                popoverModel.statusMessage = metric.availability.unavailableReason
+                return
+            }
+            if BatteryMetricID.isBatteryMetric(metricID) {
+                guard let reading = batteryReadings.first(where: { $0.metricID == metricID }),
+                      reading.availability.isAvailable
+                else {
+                    popoverModel.statusMessage = batteryReadings
+                        .first { $0.metricID == metricID }?
+                        .availability.unavailableReason
+                        ?? NSLocalizedString("battery.unavailable.disconnected", comment: "")
+                    return
+                }
+            }
         }
 
         let toggled = MetricSelectionPolicy.toggling(
             metricID,
             selectedIDs: current.selectedMetricIDs,
-            knownMetricIDs: registry.ids
+            knownMetricIDs: knownMetricIDs
         )
         guard toggled != current.selectedMetricIDs else {
             popoverModel.statusMessage = MetricSelectionPolicy.selectionDisabledReason(
                 metricID,
                 selectedIDs: current.selectedMetricIDs,
-                knownMetricIDs: registry.ids
+                knownMetricIDs: knownMetricIDs
             )
             return
         }
@@ -450,37 +499,58 @@ final class AppController {
     private func refreshPopoverRows() {
         let settings = settingsStore.settings
         let selected = settings.selectedMetricIDs
-        let ordered = registry.resolveAll(selectedIDs: selected)
-            + registry.metrics.filter { !selected.contains($0.id) }
+        let knownMetricIDs = knownMetricIDsForSelection()
 
-        popoverModel.rows = ordered.map { metric in
-            let isSelected = selected.contains(metric.id)
+        // 선택 순서 → 나머지 조작 지표 → 나머지 연결된 배터리 기기 순으로 행을 만든다.
+        var orderedIDs: [String] = selected
+        orderedIDs += registry.metrics.map(\.id).filter { !selected.contains($0) }
+        orderedIDs += batteryReadings.map(\.metricID).filter { !selected.contains($0) }
+
+        popoverModel.rows = orderedIDs.compactMap { metricID in
+            rowModel(for: metricID, selected: selected, knownMetricIDs: knownMetricIDs)
+        }
+    }
+
+    private func rowModel(
+        for metricID: String,
+        selected: [String],
+        knownMetricIDs: [String]
+    ) -> MetricRowModel? {
+        let isSelected = selected.contains(metricID)
+        let disabledReason = MetricSelectionPolicy.selectionDisabledReason(
+            metricID,
+            selectedIDs: selected,
+            knownMetricIDs: knownMetricIDs
+        )
+
+        if let metric = registry.metric(id: metricID) {
             let unavailableReason = metric.availability.unavailableReason
-            let disabledReason: String?
-            if isSelected {
-                disabledReason = MetricSelectionPolicy.selectionDisabledReason(
-                    metric.id,
-                    selectedIDs: selected,
-                    knownMetricIDs: registry.ids
-                )
-            } else if let unavailableReason {
-                disabledReason = unavailableReason
-            } else {
-                disabledReason = MetricSelectionPolicy.selectionDisabledReason(
-                    metric.id,
-                    selectedIDs: selected,
-                    knownMetricIDs: registry.ids
-                )
-            }
-
             return MetricRowModel(
                 id: metric.id,
                 displayName: metric.displayName,
                 tint: Color(metric.tint),
                 isSelected: isSelected,
                 unavailableReason: unavailableReason,
-                selectionDisabledReason: disabledReason
+                selectionDisabledReason: unavailableReason ?? disabledReason
             )
         }
+
+        guard BatteryMetricID.isBatteryMetric(metricID) else { return nil }
+        let deviceID = BatteryMetricID.deviceID(from: metricID)
+        let reading = batteryReadings.first { $0.metricID == metricID }
+        let cachedDevice = deviceID.flatMap { batteryDeviceCache[$0] }
+        let displayName = reading?.name
+            ?? cachedDevice?.name
+            ?? NSLocalizedString("bluetooth.device.fallbackName", comment: "")
+        let unavailableReason = reading?.availability.unavailableReason
+            ?? NSLocalizedString("battery.unavailable.disconnected", comment: "")
+        return MetricRowModel(
+            id: metricID,
+            displayName: displayName,
+            tint: Color(IndicatorPalette.ringGreen),
+            isSelected: isSelected,
+            unavailableReason: unavailableReason,
+            selectionDisabledReason: disabledReason
+        )
     }
 }

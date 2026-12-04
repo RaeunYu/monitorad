@@ -163,10 +163,44 @@ final class BluetoothDeviceHUDPresentationTests: XCTestCase {
         XCTAssertNil(presentation.batteryText)
     }
 
+    func testDisconnectedPresentationShowsStatusAndHidesBattery() {
+        let presentation = DeviceHUDPresentation(device: device(), connectionState: .disconnected)
+
+        XCTAssertEqual(presentation.connectionState, .disconnected)
+        // 해제 시점 배터리 값은 stale이므로 % 텍스트·미터를 표시하지 않는다.
+        XCTAssertNil(presentation.batteryText)
+        XCTAssertFalse(presentation.showsBattery)
+        // 상태 텍스트는 로컬라이즈 키 기반(ko 폴백)으로 "연결 해제됨".
+        XCTAssertEqual(presentation.statusText, "연결 해제됨")
+        // 아이콘 종류는 연결 때와 동일하다.
+        XCTAssertEqual(presentation.symbolName, "keyboard")
+    }
+
+    func testConnectedPresentationHasNoStatusText() {
+        let presentation = DeviceHUDPresentation(device: device(), connectionState: .connected)
+
+        XCTAssertEqual(presentation.connectionState, .connected)
+        XCTAssertNil(presentation.statusText)
+        XCTAssertTrue(presentation.showsBattery)
+        XCTAssertEqual(presentation.batteryText, "63%")
+    }
+
+    func testDisconnectedPresentationWithoutBatteryStillShowsStatus() {
+        let presentation = DeviceHUDPresentation(device: device(batteryPercent: nil), connectionState: .disconnected)
+
+        XCTAssertNil(presentation.batteryText)
+        XCTAssertNotNil(presentation.statusText)
+        XCTAssertFalse(presentation.showsBattery)
+    }
+
     func testHUDContentMeterValues() {
         XCTAssertEqual(HUDContent.metric(metricID: MetricID.volume, value: 1.7, isMuted: false).meterValue, 1.0)
         XCTAssertEqual(HUDContent.deviceConnection(device(batteryPercent: 50)).meterValue ?? -1, 0.5, accuracy: 0.0001)
         XCTAssertNil(HUDContent.deviceConnection(device(batteryPercent: nil)).meterValue)
+        // 연결 해제는 배터리·미터를 표시하지 않는다.
+        XCTAssertNil(HUDContent.deviceDisconnection(device()).meterValue)
+        XCTAssertEqual(HUDContent.deviceDisconnection(device()).deviceInfo?.id, "04-69-f8-d4-2e-8a")
+        XCTAssertNil(HUDContent.metric(metricID: MetricID.volume, value: 0.5, isMuted: false).deviceInfo)
     }
 
     func testReconcileRemovesDisappearedDeviceAndAllowsReconnect() {

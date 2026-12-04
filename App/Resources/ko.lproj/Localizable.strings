@@ -39,6 +39,7 @@
 /* 블루투스 기기 */
 "bluetooth.device.fallbackName" = "블루투스 기기";
 "bluetooth.hud.batteryPercent" = "%d%%";
+"bluetooth.hud.disconnected" = "연결 해제됨";
 
 /* 선택 규칙 */
 "selection.minimum" = "최소 1개는 표시해야 합니다";

@@ -44,6 +44,11 @@ final class HUDWindowController {
         show(content: .deviceConnection(device), screen: primaryScreen())
     }
 
+    /// 블루투스 기기 연결 해제 HUD를 표시한다(같은 단일 패널·hudDuration 재사용).
+    func show(disconnectedDevice: BluetoothDeviceInfo) {
+        show(content: .deviceDisconnection(disconnectedDevice), screen: primaryScreen())
+    }
+
     private func show(content: HUDContent, screen: NSScreen?) {
         stateMachine.show(content: content, duration: durationProvider())
         model.update(content: content, opacity: 1)

@@ -44,6 +44,8 @@ public struct HUDLayout: Equatable {
     public let deviceNameFrame: CGRect
     /// 기기 연결 HUD의 배터리 % 텍스트 프레임(카드 로컬 좌표계).
     public let batteryPercentFrame: CGRect
+    /// 기기 연결 해제 HUD의 상태 텍스트 프레임(카드 로컬 좌표계, 기존 프레임과 비중첩).
+    public let deviceStatusFrame: CGRect
 
     public init(
         cardFrame: CGRect,
@@ -53,7 +55,8 @@ public struct HUDLayout: Equatable {
         blockFrames: [CGRect],
         deviceIconFrame: CGRect,
         deviceNameFrame: CGRect,
-        batteryPercentFrame: CGRect
+        batteryPercentFrame: CGRect,
+        deviceStatusFrame: CGRect
     ) {
         self.cardFrame = cardFrame
         self.iconZoneFrame = iconZoneFrame
@@ -63,6 +66,7 @@ public struct HUDLayout: Equatable {
         self.deviceIconFrame = deviceIconFrame
         self.deviceNameFrame = deviceNameFrame
         self.batteryPercentFrame = batteryPercentFrame
+        self.deviceStatusFrame = deviceStatusFrame
     }
 
     /// 화면 `visibleFrame` 기준 하단 중앙에 카드를 배치한 레이아웃.
@@ -122,6 +126,8 @@ public struct HUDLayout: Equatable {
         )
         let deviceNameFrame = CGRect(x: 10, y: verticalPadding + 66, width: size.width - 20, height: 18)
         let batteryPercentFrame = CGRect(x: 10, y: verticalPadding + 86, width: size.width - 20, height: 14)
+        // 연결 해제 상태 텍스트: 아이콘 존(~120)과 블록(≈156) 사이의 빈 영역에 둔다.
+        let deviceStatusFrame = CGRect(x: 10, y: verticalPadding + 102, width: size.width - 20, height: 16)
 
         let rowWidth = CGFloat(Self.blockCount) * Self.blockSize
             + CGFloat(Self.blockCount - 1) * Self.blockSpacing
@@ -144,7 +150,8 @@ public struct HUDLayout: Equatable {
             blockFrames: blocks,
             deviceIconFrame: deviceIconFrame,
             deviceNameFrame: deviceNameFrame,
-            batteryPercentFrame: batteryPercentFrame
+            batteryPercentFrame: batteryPercentFrame,
+            deviceStatusFrame: deviceStatusFrame
         )
     }
 }

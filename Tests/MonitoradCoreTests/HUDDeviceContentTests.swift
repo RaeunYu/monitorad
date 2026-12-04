@@ -46,6 +46,41 @@ final class HUDDeviceContentTests: XCTestCase {
         XCTAssertEqual(machine.state.value, 0.6, accuracy: 0.0001)
     }
 
+    func testStateMachineShowsDisconnectedDeviceContent() {
+        let machine = HUDStateMachine(clock: { 100 }, fadeDuration: 0.25)
+        machine.show(disconnectedDevice: device, duration: 1.0)
+
+        XCTAssertEqual(machine.state.visibility, .visible)
+        XCTAssertEqual(machine.state.content, .deviceDisconnection(device))
+        XCTAssertNil(machine.state.metricID)
+        XCTAssertEqual(machine.state.value, 0)
+        XCTAssertFalse(machine.state.isMuted)
+        XCTAssertNil(machine.state.content?.meterValue)
+    }
+
+    func testConnectedToDisconnectedTransitionResetsTimer() {
+        var now: TimeInterval = 100
+        let machine = HUDStateMachine(clock: { now }, fadeDuration: 0.25)
+
+        machine.show(device: device, duration: 1.0)
+        now += 0.8
+        machine.show(disconnectedDevice: device, duration: 1.0)
+
+        XCTAssertEqual(machine.state.content, .deviceDisconnection(device))
+        now += 0.9
+        machine.tick()
+        XCTAssertEqual(machine.state.visibility, .visible)
+        now += 0.1
+        machine.tick()
+        XCTAssertEqual(machine.state.visibility, .fading)
+
+        // 해제 → 재연결도 같은 패널에서 내용만 바뀐다.
+        machine.show(device: device, duration: 1.0)
+        XCTAssertEqual(machine.state.visibility, .visible)
+        XCTAssertEqual(machine.state.content, .deviceConnection(device))
+        XCTAssertEqual(machine.state.value, 0.63, accuracy: 0.0001)
+    }
+
     func testDeviceWithoutBatteryHasZeroMeterValue() {
         let noBattery = BluetoothDeviceInfo(
             id: "id",
@@ -75,5 +110,16 @@ final class HUDDeviceContentTests: XCTestCase {
         XCTAssertLessThanOrEqual(layout.batteryPercentFrame.maxY, layout.barZoneFrame.minY)
         // 기존 메트릭 글리프 프레임은 그대로다.
         XCTAssertEqual(layout.iconFrame.size, CGSize(width: HUDLayout.iconSize, height: HUDLayout.iconSize))
+
+        // 연결 해제 상태 텍스트 프레임: 카드 내부이며 기존 기기 프레임/블록과 겹치지 않는다.
+        let statusFrame = layout.deviceStatusFrame
+        XCTAssertTrue(card.contains(statusFrame))
+        XCTAssertFalse(statusFrame.intersects(layout.deviceIconFrame))
+        XCTAssertFalse(statusFrame.intersects(layout.deviceNameFrame))
+        XCTAssertFalse(statusFrame.intersects(layout.batteryPercentFrame))
+        XCTAssertTrue(layout.blockFrames.allSatisfy { !statusFrame.intersects($0) })
+        // 연결 해제 상태 텍스트는 배터리 % 프레임 아래, 블록 위의 빈 영역에 온다.
+        XCTAssertGreaterThan(statusFrame.minY, layout.batteryPercentFrame.maxY)
+        XCTAssertLessThan(statusFrame.maxY, layout.blockFrames[0].minY)
     }
 }

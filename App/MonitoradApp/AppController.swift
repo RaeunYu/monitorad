@@ -197,8 +197,9 @@ final class AppController {
             onDeviceConnected: { [weak self] device in
                 self?.showBluetoothDeviceHUD(device)
             },
-            onDeviceDisconnected: { _ in
-                // 1차 범위에서는 해제 HUD를 표시하지 않는다(시스템 알림 유지, #20 후속 검토).
+            onDeviceDisconnected: { [weak self] device in
+                // 예상치 못한 연결 끊김을 알리기 위해 해제도 같은 카드 HUD로 표시한다.
+                self?.hudController.show(disconnectedDevice: device)
             }
         )
         monitor.start()

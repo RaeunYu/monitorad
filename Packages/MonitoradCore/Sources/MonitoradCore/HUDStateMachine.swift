@@ -81,6 +81,11 @@ public final class HUDStateMachine {
         show(content: .deviceConnection(device), duration: duration)
     }
 
+    /// 블루투스 기기 연결 해제 HUD를 표시한다.
+    public func show(disconnectedDevice: BluetoothDeviceInfo, duration: TimeInterval) {
+        show(content: .deviceDisconnection(disconnectedDevice), duration: duration)
+    }
+
     /// 임의 content를 표시한다.
     ///
     /// 같은 content가 이미 표시 중이면 같은 패널에서 값만 갱신하고 표시 시간을 리셋한다.

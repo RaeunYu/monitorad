@@ -25,13 +25,14 @@ public struct MonitoradSettings: Codable, Equatable {
     /// 표시할 지표 식별자. 배열 순서가 곧 메뉴바 표시 순서다.
     public var selectedMetricIDs: [String]
 
-    /// HUD 표시 시간(초). v0.1에서는 저장만 하고 v0.2 HUD가 소비한다.
+    /// HUD 표시 시간(초). legacy HUD가 표시 시간으로 소비한다.
     public var hudDuration: Double
 
     /// 로그인 시 시작 여부. 실제 상태는 SMAppService가 기준이며 앱이 시작 시 보정한다.
     public var launchAtLogin: Bool
 
-    /// HUD 대체(replacement 모드) 토글. v0.1에서는 저장만 한다.
+    /// HUD 대체(replacement 모드) 토글. 켜면 미디어 키를 가로채 시스템 HUD 대신 legacy HUD를 표시한다.
+    /// Accessibility 권한이 없으면 companion 모드(시스템 HUD 유지 + 관측 HUD)로 동작한다.
     public var replacementEnabled: Bool
 
     public init(

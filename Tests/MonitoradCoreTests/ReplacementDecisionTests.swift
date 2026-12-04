@@ -103,6 +103,38 @@ final class ReplacementDecisionTests: XCTestCase {
         )
     }
 
+    /// parser→decision end-to-end 방향 검증: keyCode 0/1은 볼륨 +/−, 2/3은 밝기 +/−.
+    func testMediaKeyDirectionsEndToEnd() {
+        func action(keyCode: Int) -> ReplacementDecision.Action? {
+            let data1 = (keyCode << 16) | (MediaKeyParser.keyDownState << 8)
+            guard let command = MediaKeyParser.parse(
+                type: MediaKeyParser.systemDefinedEventType,
+                subtype: MediaKeyParser.auxControlSubtype,
+                data1: data1
+            ) else { return nil }
+            return ReplacementDecision.action(for: command, context: context())
+        }
+
+        XCTAssertEqual(
+            action(keyCode: 0),
+            .consume(operation: .adjust(metricID: MetricID.volume, delta: MetricValueStep.step))
+        )
+        XCTAssertEqual(
+            action(keyCode: 1),
+            .consume(operation: .adjust(metricID: MetricID.volume, delta: -MetricValueStep.step))
+        )
+        XCTAssertEqual(
+            action(keyCode: 2),
+            .consume(operation: .adjust(metricID: MetricID.displayBrightness, delta: MetricValueStep.step))
+        )
+        XCTAssertEqual(
+            action(keyCode: 3),
+            .consume(operation: .adjust(metricID: MetricID.displayBrightness, delta: -MetricValueStep.step))
+        )
+        // 방향 상수: 위로 올리는 키는 양수 delta, 내리는 키는 음수 delta.
+        XCTAssertGreaterThan(MetricValueStep.step, 0)
+    }
+
     func testStepIsOneSixteenth() {
         XCTAssertEqual(MetricValueStep.step, 1.0 / 16.0, accuracy: 0.0000001)
     }

@@ -120,6 +120,14 @@ public struct PopoverView: View {
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            // 토글이 켜져 있을 때만 replacement 가동 상태를 한 줄로 보여준다(진단용).
+            if model.replacementEnabled, let replacementStatus = model.replacementStatus {
+                Text(replacementStatus)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

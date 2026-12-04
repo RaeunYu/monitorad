@@ -10,17 +10,17 @@ macOS Tahoe(26)의 시스템 HUD를 Sequoia 시절의 모습으로 되돌리고,
 - 도메인 용어: [`CONTEXT.md`](CONTEXT.md)
 - 실행가능성 조사: [`docs/research/tahoe-hud-feasibility.md`](docs/research/tahoe-hud-feasibility.md)
 
-## 현재 상태 (v0.1)
+## 현재 상태 (v0.2)
 
-v0.1은 **메뉴바 인디케이터와 설정 팝오버만** 제공합니다.
+v0.2는 **메뉴바 인디케이터·팝오버에 더해 legacy HUD 오버레이와 replacement 모드**까지 제공합니다.
 
-- 메뉴바에 볼륨·디스플레이 밝기를 링으로 상시 표시합니다. 지표 1개는 큰 링, 2~3개는 작은 링을 나란히 그립니다.
-- 팝오버에서 표시 지표 선택(최대 3개·최소 1개), 드래그 순서 변경, HUD 표시 시간(0.5~2.0초),
-  로그인 시 시작, HUD 대체 토글(저장만), 종료를 지원합니다.
+- **메뉴바 인디케이터**: 볼륨·디스플레이 밝기를 초록 링(#30D158)으로 상시 표시합니다. 링 안 글리프는 메뉴바 밝기에 적응합니다(라이트=검정, 다크=흰색). 지표 1개는 큰 링(22pt), 2~3개는 작은 링(17pt)을 나란히 그립니다.
+- **팝오버**: 지표 선택(최대 3개·최소 1개), 드래그 순서 변경, HUD 표시 시간(0.5~2.0초), 로그인 시 시작, HUD 대체 토글, 종료를 지원합니다. 메뉴바 아이콘 바깥을 클릭하면 닫힙니다.
+- **legacy HUD 오버레이**: 볼륨·밝기 변화 시 동작 시점의 포인터가 있는 디스플레이(없으면 주 디스플레이) 하단 중앙에 16블록 미터 HUD를 표시하고, 설정된 표시 시간이 지나면 페이드합니다.
+- **replacement 모드**: HUD 대체 토글을 켜고 Accessibility 권한을 허용하면 미디어 키를 가로채 시스템 HUD 대신 legacy HUD를 표시하고 값을 직접 바꿉니다. 토글이 꺼져 있거나 권한이 없으면 companion 모드(시스템 HUD 유지 + 우리 HUD 추가)로 동작합니다.
 - 메뉴바 전용 앱(`LSUIElement`)이라 Dock 아이콘이 없습니다.
 
-**아직 없는 것**: legacy HUD 오버레이, 미디어 키 가로채기(replacement 모드), 키보드 백라이트,
-배터리 지표. HUD 표시 시간과 HUD 대체 토글은 v0.1에서 값만 저장하고 v0.2에서 사용합니다.
+**아직 없는 것**: v1.1의 키보드 백라이트 지표, v2의 블루투스 기기 배터리 지표·디스플레이 프로파일별 HUD 세로 위치 설정.
 (로드맵은 [`docs/product/brief.md`](docs/product/brief.md) 참고)
 
 ## 설치
@@ -79,13 +79,15 @@ xcodegen generate
 
 ## 사용법
 
-- **메뉴바 링**: 볼륨·밝기 변화가 링에 실시간으로 반영됩니다. 음소거 상태의 볼륨 링은 비어 있습니다.
-- **팝오버**: 링을 클릭하면 열립니다.
+- **메뉴바 링**: 볼륨·밝기 변화가 초록 링(#30D158)에 실시간으로 반영됩니다. 링 안 글리프는 메뉴바 밝기에 적응하고, 음소거 상태의 볼륨 링은 비어 있습니다.
+- **legacy HUD**: 볼륨·밝기·음소거 변화가 있으면 동작 시점의 포인터가 있는 디스플레이 하단 중앙에 16블록 HUD가 나타났다가 설정된 표시 시간만큼 뒤 페이드됩니다. 표시 시간은 팝오버에서 0.5~2.0초(기본 1.0초)로 조절합니다.
+- **미디어 키**: HUD 대체 토글이 켜져 있고 Accessibility 권한이 있으면 볼륨·밝기·음소거 미디어 키를 앱이 가로채 시스템 HUD 없이 legacy HUD를 표시하고 값을 직접 바꿉니다. 그 외에는 시스템 HUD가 그대로 동작하고 우리 HUD가 추가로 표시됩니다.
+- **팝오버**: 링을 클릭하면 열리고, 바깥(바탕화면·다른 앱 창)을 클릭하면 닫힙니다.
   - 지표 체크리스트: 표시할 지표를 고릅니다(최대 3개, 최소 1개). 손잡이를 드래그해 순서를 바꿉니다.
-  - HUD 표시 시간: 0.5~2.0초, 0.1초 단위(현재는 저장만).
+  - HUD 표시 시간: 0.5~2.0초, 0.1초 단위. 변경한 값은 다음 HUD 표시부터 적용됩니다.
   - 로그인 시 시작: `SMAppService`로 등록합니다.
-  - HUD 대체: v0.2 replacement 모드 토글(현재는 저장만).
-  - Accessibility 권한이 없으면 안내 행과 "시스템 설정 열기" 버튼이 나타납니다(v0.2 키 가로채기 준비).
+  - HUD 대체: replacement 모드 토글입니다. 켜면 Accessibility 권한을 확인/요청하고, 끄면 companion 모드로 동작합니다.
+  - Accessibility 안내: 권한이 없으면 안내 행과 "시스템 설정 열기" 버튼이 나타납니다.
   - 종료: 앱을 종료합니다.
 
 설정은 `UserDefaults`에 저장되어 앱을 다시 실행해도 유지됩니다.
@@ -107,10 +109,15 @@ xcodegen generate
 
 ## 권한
 
-- **v0.1**: 권한이 필요하지 않습니다. 볼륨은 CoreAudio(public), 밝기는 private `DisplayServices`를 읽기만 합니다.
-- **v0.2 예정**: 미디어 키 가로채기(replacement 모드)를 **켤 때만** **Accessibility(손쉬운 사용) 권한**이 필요합니다.
-  HUD 대체 토글이 꺼져 있으면 companion 모드로 동작하므로 권한이 필요하지 않습니다.
+- **기본 상태**: 권한이 필요하지 않습니다. 볼륨은 CoreAudio(public), 밝기는 private `DisplayServices`를 읽기만 합니다.
+- **replacement 모드**: 미디어 키 가로채기를 **켤 때만**(팝오버의 HUD 대체 토글 on) **Accessibility(손쉬운 사용) 권한**이 필요합니다.
+  토글을 켜면 macOS 권한 프롬프트가 나타나고, 허용 전까지는 companion 모드(시스템 HUD 유지 + 우리 HUD 추가)로 동작합니다.
+  권한을 바꾼 뒤 앱으로 돌아오면 권한 상태를 다시 평가해 자동으로 replacement/companion을 전환합니다.
   권한이 없으면 팝오버에 안내 행과 "시스템 설정 열기" 버튼이 나타납니다.
+  replacement가 동작하지 않을 때는 팝오버의 상태 한 줄(HID tap 활성·권한 필요·session 폴백·tap 미설치)과
+  다음 진단 로그로 원인을 확인할 수 있습니다:
+  `log stream --predicate 'subsystem == "com.raeunyu.monitorad"' --level debug`
+  같은 내용이 `~/Library/Logs/Monitorad/replacement.log`에도 기록됩니다(512KB 초과 시 새로 시작).
 - **설정 위치**: 시스템 설정 ▸ 개인정보 보호 및 보안 ▸ 손쉬운 사용에서 **monitorad**를 허용합니다.
   팝오버의 "시스템 설정 열기" 버튼을 눌러 같은 화면을 열 수도 있습니다.
 
@@ -119,7 +126,7 @@ xcodegen generate
 ### 구조
 
 ```
-App/MonitoradApp/        앱 타깃 (AppDelegate, NSStatusItem, NSPopover, 권한·로그인 시작)
+App/MonitoradApp/        앱 타깃 (AppDelegate, NSStatusItem, NSPopover, HUD 패널·replacement tap, 권한·로그인 시작)
 App/Resources/           앱 아이콘 asset catalog, ko.lproj(Localizable.strings)
 Packages/MonitoradCore/  AppKit 비의존 코어 (지표 추상화·설정·레이아웃·어댑터, 단위 테스트 대상)
 Packages/MonitoradUI/    SwiftUI 뷰 (링 인디케이터·팝오버)
@@ -163,7 +170,7 @@ swift Scripts/generate-app-icon.swift
 
 ## 후속 이관
 
-이번 v0.1 문서·브랜딩 PR에서 아래 항목은 범위에서 제외하고 후속으로 이관했습니다.
+v0.1 문서·브랜딩 PR에서 아래 항목은 범위에서 제외하고 후속으로 이관했습니다.
 
 - **아이콘 재생성 드리프트 CI 검사**: 현재 CI는 XcodeGen 프로젝트 드리프트만 검사하며, 아이콘 PNG 재생성 결과 검사는 아직 없습니다.
 - **`LocalizedStrings` 폴백 명시 단위 테스트**: 현재는 문자열 단언 테스트가 앱 번들이 없는 테스트 러너에서 폴백 경로를 간접 검증합니다.
@@ -171,10 +178,10 @@ swift Scripts/generate-app-icon.swift
 
 ## 로드맵
 
-- **v0.1**: 스캐폴드 + 지표 추상화 + 메뉴바 인디케이터 + 팝오버 (현재)
-- **v0.2**: legacy HUD 오버레이 + replacement(키 가로채기) + Accessibility/companion + HUD 표시 시간 소비 + 인디케이터 색상 정책(링 밝은 초록·글리프 흰색) + 팝오버 바깥 클릭 닫기
+- **v0.1 (완료)**: 스캐폴드 + 지표 추상화 + 메뉴바 인디케이터 + 팝오버
+- **v0.2 (완료)**: legacy HUD 오버레이 + replacement(키 가로채기) + Accessibility/companion + HUD 표시 시간 소비 + 인디케이터 색상·글리프 정책(링 밝은 초록 #30D158·글리프 메뉴바 밝기 적응) + 팝오버 바깥 클릭 닫기
 - **v1.1**: 키보드 백라이트 지표 + HUD
-- **v2**: 블루투스 기기 배터리 지표, 외장 모니터 밝기(DDC), 영어 localization
+- **v2**: 블루투스 기기 배터리 지표, 외장 모니터 밝기(DDC), 디스플레이 프로파일별 HUD 세로 위치 설정(#15), 영어 localization
 
 자세한 내용은 [`docs/product/brief.md`](docs/product/brief.md)를 참고하세요.
 

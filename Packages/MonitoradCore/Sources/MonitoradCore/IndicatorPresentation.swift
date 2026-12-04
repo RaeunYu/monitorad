@@ -11,8 +11,8 @@ public struct RingModel: Identifiable, Equatable {
     public let value: Double
     /// 링 진행 arc 색.
     public let tint: MetricColor
-    /// 링 안 글리프(SF Symbol) 전경색. 링 색과 분리해 그린다.
-    public let glyphTint: MetricColor
+    /// 링 안 글리프(SF Symbol) 전경색. nil이면 UI가 적응형 `Color.primary`로 그린다.
+    public let glyphTint: MetricColor?
     /// 링 가운데 아이콘(SF Symbol 이름).
     public let symbolName: String
 
@@ -21,7 +21,7 @@ public struct RingModel: Identifiable, Equatable {
         name: String,
         value: Double,
         tint: MetricColor,
-        glyphTint: MetricColor,
+        glyphTint: MetricColor?,
         symbolName: String
     ) {
         self.id = id
@@ -53,17 +53,25 @@ public struct IndicatorPresentation: Equatable {
 
     /// 선택된 지표 목록(설정 순서)을 인디케이터 표시 상태로 변환한다.
     /// 사용 불가 지표는 링에서 제외하고, 전부 제외되면 placeholder 사유를 채운다.
-    /// 링·글리프 색은 지표별 색이 아니라 ``IndicatorPalette``(초록 링·흰 글리프)를 쓴다.
+    /// 링은 ``IndicatorPalette/ringGreen`` 고정, 글리프는 메뉴바 밝기에 적응하는 primary 색(nil)을 쓴다.
+    /// 볼륨 글리프 심볼은 값 구간(1/3·2/3)에 따라 speaker.wave.1/2/3.fill로 매핑한다.
     public static func resolve(selectedMetrics: [AdjustableMetric]) -> IndicatorPresentation {
         let displayableMetrics = selectedMetrics.filter { $0.availability.isAvailable }
         let rings = displayableMetrics.map { metric in
-            RingModel(
+            let value = min(max(metric.value, 0), 1)
+            let symbolName: String
+            if metric.id == MetricID.volume {
+                symbolName = LegacyGlyphGeometry.volumeWaveSymbolName(for: value)
+            } else {
+                symbolName = metric.symbolName
+            }
+            return RingModel(
                 id: metric.id,
                 name: metric.displayName,
-                value: min(max(metric.value, 0), 1),
+                value: value,
                 tint: IndicatorPalette.ringGreen,
-                glyphTint: IndicatorPalette.glyphWhite,
-                symbolName: metric.symbolName
+                glyphTint: nil,
+                symbolName: symbolName
             )
         }
         let layout = IndicatorLayout.resolve(metricCount: rings.count)

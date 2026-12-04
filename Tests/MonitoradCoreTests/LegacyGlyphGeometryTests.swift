@@ -53,28 +53,81 @@ final class LegacyGlyphGeometryTests: XCTestCase {
         XCTAssertEqual(glyph.kind, .volumeMuted)
     }
 
-    func testMutedAndUnmutedSpeakerKeepSameScaleAndCenter() {
-        let unmuted = LegacyGlyphGeometry.volumeGlyph
-        let muted = LegacyGlyphGeometry.volumeMutedGlyph
+    private func paintedBounds(_ glyph: LegacyGlyphGeometry.Glyph) -> CGRect {
+        var union = CGRect.null
+        for path in glyph.fillPaths {
+            union = union.union(path.boundingBox)
+        }
+        for path in glyph.strokePaths {
+            union = union.union(path.boundingBox.insetBy(
+                dx: -glyph.strokeWidth / 2,
+                dy: -glyph.strokeWidth / 2
+            ))
+        }
+        return union
+    }
 
-        // 같은 아이콘 기준 영역(designBounds)을 써서 fit 스케일이 같아야 한다.
-        XCTAssertEqual(muted.designBounds, unmuted.designBounds)
-
+    func testMutedSpeakerKeepsUnmutedSize() {
         let iconFrame = CGRect(x: 0, y: 0, width: 80, height: 80)
-        let scaledUnmuted = LegacyGlyphGeometry.scaled(unmuted, toFit: iconFrame)
-        let scaledMuted = LegacyGlyphGeometry.scaled(muted, toFit: iconFrame)
-        XCTAssertEqual(scaledMuted.designBounds, scaledUnmuted.designBounds)
-
+        let scaledUnmuted = LegacyGlyphGeometry.scaled(LegacyGlyphGeometry.volumeGlyph, toFit: iconFrame)
+        let scaledMuted = LegacyGlyphGeometry.scaled(LegacyGlyphGeometry.volumeMutedGlyph, toFit: iconFrame)
         let unmutedFill = scaledUnmuted.fillPaths.reduce(CGRect.null) { $0.union($1.boundingBox) }
         let mutedFill = scaledMuted.fillPaths.reduce(CGRect.null) { $0.union($1.boundingBox) }
-        // 음소거 시 웨이브가 빠져도 스피커 채움은 같은 크기·중심으로 렌더된다(±0.5pt).
+
+        // 같은 designBounds를 써서 fit 스케일이 같고, 스피커 크기는 변하지 않는다.
+        XCTAssertEqual(scaledMuted.designBounds, scaledUnmuted.designBounds)
         XCTAssertEqual(unmutedFill.width, mutedFill.width, accuracy: 0.5)
         XCTAssertEqual(unmutedFill.height, mutedFill.height, accuracy: 0.5)
-        XCTAssertEqual(unmutedFill.midX, mutedFill.midX, accuracy: 0.5)
-        XCTAssertEqual(unmutedFill.midY, mutedFill.midY, accuracy: 0.5)
-        // 비음소거 기준 스피커 렌더 크기(약 35×51pt)와도 일치.
-        XCTAssertEqual(mutedFill.width, 35.0, accuracy: 1.0)
-        XCTAssertEqual(mutedFill.height, 51.0, accuracy: 1.0)
+        // 비음소거 기준 스피커 렌더 크기(약 35×51pt).
+        XCTAssertEqual(unmutedFill.width, 35.0, accuracy: 1.0)
+        XCTAssertEqual(unmutedFill.height, 51.0, accuracy: 1.0)
+    }
+
+    func testGlyphPaintedCenterMatchesIconFrameCenter() {
+        let iconFrame = CGRect(x: 0, y: 0, width: 80, height: 80)
+
+        // 음소거(빗금 스피커)는 파형이 빠져도 그린 내용 중심이 아이콘 중앙에 와야 한다.
+        let muted = LegacyGlyphGeometry.scaled(LegacyGlyphGeometry.volumeMutedGlyph, toFit: iconFrame)
+        let mutedBounds = paintedBounds(muted)
+        XCTAssertEqual(mutedBounds.midX, iconFrame.midX, accuracy: 0.5)
+        XCTAssertEqual(mutedBounds.midY, iconFrame.midY, accuracy: 0.5)
+
+        // 웨이브 1~3날개 변형도 모두 중심이 같다.
+        for waveCount in 1...3 {
+            let glyph = LegacyGlyphGeometry.volumeGlyph(waveCount: waveCount)
+            let scaled = LegacyGlyphGeometry.scaled(glyph, toFit: iconFrame)
+            let bounds = paintedBounds(scaled)
+            XCTAssertEqual(bounds.midX, iconFrame.midX, accuracy: 0.5)
+            XCTAssertEqual(bounds.midY, iconFrame.midY, accuracy: 0.5)
+        }
+    }
+
+    func testVolumeWaveCountBands() {
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveCount(for: 0), 1)
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveCount(for: 0.32), 1)
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveCount(for: 1.0 / 3.0), 2)
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveCount(for: 0.5), 2)
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveCount(for: 0.66), 2)
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveCount(for: 2.0 / 3.0), 3)
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveCount(for: 1.0), 3)
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveCount(for: .nan), 1)
+    }
+
+    func testVolumeWaveSymbolNames() {
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveSymbolName(for: 0.1), "speaker.wave.1.fill")
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveSymbolName(for: 1.0 / 3.0), "speaker.wave.2.fill")
+        XCTAssertEqual(LegacyGlyphGeometry.volumeWaveSymbolName(for: 2.0 / 3.0), "speaker.wave.3.fill")
+    }
+
+    func testGlyphWaveCountFollowsValue() {
+        XCTAssertEqual(LegacyGlyphGeometry.glyph(forMetricID: MetricID.volume, value: 0.2)?.strokePaths.count, 1)
+        XCTAssertEqual(LegacyGlyphGeometry.glyph(forMetricID: MetricID.volume, value: 0.5)?.strokePaths.count, 2)
+        XCTAssertEqual(LegacyGlyphGeometry.glyph(forMetricID: MetricID.volume, value: 0.8)?.strokePaths.count, 3)
+
+        // 음소거는 값과 무관하게 슬래시 1개.
+        let muted = LegacyGlyphGeometry.glyph(forMetricID: MetricID.volume, isMuted: true, value: 0.8)
+        XCTAssertEqual(muted?.kind, .volumeMuted)
+        XCTAssertEqual(muted?.strokePaths.count, 1)
     }
 
     func testSpeakerFillMatchesMeasuredSize() {

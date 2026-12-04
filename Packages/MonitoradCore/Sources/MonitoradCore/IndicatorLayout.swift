@@ -2,7 +2,8 @@ import Foundation
 
 /// 메뉴바 인디케이터의 링 배치 (ADR-0003).
 ///
-/// 항목 하나에 최대 3지표를 담는다. 지표 1개면 큰 링(약 20pt), 2~3개면 작은 링을 나란히 둔다.
+/// 항목 하나에 최대 3지표를 담는다. 지표 1개면 큰 링(22pt), 2~3개면 작은 링(17pt)을 나란히 둔다.
+/// 링 스트로크는 ``RingStrokeGeometry``로 지름 안쪽에만 그려 22pt 메뉴바 높이에서 클리핑이 없다.
 /// 4개 이상과 0개는 배치를 만들지 않고 nil을 반환한다(호출자가 placeholder를 그린다).
 public struct IndicatorLayout: Equatable {
     /// 링 하나의 크기 구분.
@@ -16,19 +17,19 @@ public struct IndicatorLayout: Equatable {
     /// 배치를 만들 수 있는 최대 지표 수.
     public static let maximumMetricCount = MonitoradSettings.maximumSelectedMetrics
 
-    /// 큰 링의 지름(pt).
-    public static let largeRingDiameter = 20.0
+    /// 큰 링의 지름(pt). 메뉴바 높이(22pt)에 맞춘 확대 값.
+    public static let largeRingDiameter = 22.0
 
-    /// 작은 링의 지름(pt).
-    public static let smallRingDiameter = 15.0
+    /// 작은 링의 지름(pt). 1개 대비 약간 작게, 판독성을 위해 확대.
+    public static let smallRingDiameter = 17.0
 
-    /// 작은 링 사이 간격(pt).
-    public static let smallRingSpacing = 2.0
+    /// 작은 링 사이 간격(pt). 시각 밀도를 높이기 위해 1.5pt로 축소.
+    public static let smallRingSpacing = 1.5
 
-    /// 항목 좌우 여백(pt).
-    public static let horizontalInset = 3.0
+    /// 항목 좌우 여백(pt). 메뉴바 여백을 줄이기 위해 1.5pt로 축소.
+    public static let horizontalInset = 1.5
 
-    /// 메뉴바 항목 높이(pt). `NSStatusBar.system.thickness` 실측값과 같다.
+    /// 메뉴바 항목 높이(pt). macOS 26 실측 `NSStatusBar.system.thickness`(22pt)와 같다.
     public static let height = 22.0
 
     public let ringSize: RingSize

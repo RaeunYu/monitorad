@@ -55,6 +55,12 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         prepareForShow?()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         installMouseMonitors()
+
+        // 메뉴바 아이콘으로 열면 앱이 비활성 상태라 SwiftUI Toggle이 회색(비활성)으로 렌더된다.
+        // 팝오버를 표시하는 동안 앱/팝오버 창을 활성화해 활성 색(파란 토글)으로 그린다.
+        // LSUIElement 앱이라 Dock 아이콘은 생기지 않는다.
+        NSApp.activate(ignoringOtherApps: true)
+        popover.contentViewController?.view.window?.makeKeyAndOrderFront(nil)
     }
 
     func close() {

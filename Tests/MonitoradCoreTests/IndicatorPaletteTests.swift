@@ -10,10 +10,6 @@ final class IndicatorPaletteTests: XCTestCase {
         )
     }
 
-    func testGlyphColorIsWhite() {
-        XCTAssertEqual(IndicatorPalette.glyphWhite, MetricColor(red: 1.0, green: 1.0, blue: 1.0))
-    }
-
     func testPaletteIsIndependentFromPerMetricColors() {
         // 팝오버 체크리스트는 기존 지표별 색을 유지하므로 Metric 정의는 그대로 남는다.
         XCTAssertNotEqual(IndicatorPalette.ringGreen, MetricColor.volumeBlue)

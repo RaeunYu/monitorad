@@ -40,6 +40,8 @@ public final class PopoverModel: ObservableObject {
     @Published public var hudDuration: Double = 1.0
     @Published public var launchAtLogin: Bool = false
     @Published public var replacementEnabled: Bool = false
+    /// replacement 상태 한 줄(토글 ON일 때만 표시). 예: "replacement: HID tap 활성".
+    @Published public var replacementStatus: String?
     @Published public var showsAccessibilityNotice: Bool = false
     @Published public var statusMessage: String?
 

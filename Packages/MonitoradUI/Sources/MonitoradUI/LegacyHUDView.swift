@@ -38,7 +38,11 @@ public struct LegacyHUDView: View {
     }
 
     private func drawGlyph(in context: GraphicsContext) {
-        guard let glyph = LegacyGlyphGeometry.glyph(forMetricID: model.metricID, isMuted: model.isMuted) else {
+        guard let glyph = LegacyGlyphGeometry.glyph(
+            forMetricID: model.metricID,
+            isMuted: model.isMuted,
+            value: model.value
+        ) else {
             return
         }
         // 아이콘 존 세로 중앙에 놓인 프레임(HUDLayout.iconFrame)에 글리프 bbox를 중앙 정렬한다.

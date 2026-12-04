@@ -8,10 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		14325C0A62D736E127B33E1D /* AudioVolumeResolutionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52A21A8AA2B07F810D813F0B /* AudioVolumeResolutionTests.swift */; };
+		19A6920025EC04399DDF478B /* HUDDeviceContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B812B6CD06BC1983D8B9D412 /* HUDDeviceContentTests.swift */; };
 		200988DE2C80160F230759BB /* AppController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E303F62A51BDDD5E74555D0B /* AppController.swift */; };
 		2100BE34E47053102F27F696 /* MonitoradCore in Frameworks */ = {isa = PBXBuildFile; productRef = C14F5975015ECC72A6BC08EA /* MonitoradCore */; };
 		21CD105DC6E66E03EF47127A /* MenuBarPlacementGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 094EC6A89DC64C948206866E /* MenuBarPlacementGuardTests.swift */; };
 		331D6D09C36C1DF2259F71C3 /* LaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A8AC011EDC8FD8CA748A088 /* LaunchAtLogin.swift */; };
+		3327E7B82B7B8374E1C159A0 /* BluetoothDeviceInfoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D4785ACB5201260C157E600 /* BluetoothDeviceInfoTests.swift */; };
 		33ECA9EDFFBFAB59E5ED1AE8 /* MonitoradUI in Frameworks */ = {isa = PBXBuildFile; productRef = 2E5413FFCAD9A4FFDD694B4E /* MonitoradUI */; };
 		36A7C96939754F65026D7B66 /* SystemVolumeMetricTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 709B9357EEB4FE69C93F9CEE /* SystemVolumeMetricTests.swift */; };
 		3FC987F8BC77F6713F770AAE /* MetricSelectionPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 118A0D61DDE8472187E5EF6E /* MetricSelectionPolicyTests.swift */; };
@@ -35,6 +37,7 @@
 		981BA5F9FA05F9CDD97F2BB2 /* PopoverDismissPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28BBFB399255C110BF193827 /* PopoverDismissPolicyTests.swift */; };
 		985576A6282C0A1A3675393D /* ReplacementExecutorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F427DE02B02C74DB625521FC /* ReplacementExecutorTests.swift */; };
 		9B2E1E6B113DF71FB4814F80 /* HUDWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEB6A6339A51BA8BE4A4392 /* HUDWindowController.swift */; };
+		A0F6B1E81C64B7D07BD63FE2 /* BluetoothDeviceMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A6F18CA8E86ECEBF8D7FF42 /* BluetoothDeviceMonitor.swift */; };
 		A18A970B89C5F0B624B78577 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = FD76F919419FCCEF6D509FF0 /* Localizable.strings */; };
 		A18AF97DB9577EBDA6E2A2CF /* ReplacementStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EE41EAFB7C5C3FF93379ED2 /* ReplacementStatusTests.swift */; };
 		A20D2528EF0D8024F1B2350F /* PopoverController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5976689ED97B32C8A661ED5 /* PopoverController.swift */; };
@@ -68,11 +71,13 @@
 		50B766FCE29D5280332902E2 /* MonitoradUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MonitoradUI; path = Packages/MonitoradUI; sourceTree = SOURCE_ROOT; };
 		52A21A8AA2B07F810D813F0B /* AudioVolumeResolutionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioVolumeResolutionTests.swift; sourceTree = "<group>"; };
 		5639F3AF97B0C716984A4ABB /* IndicatorLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorLayoutTests.swift; sourceTree = "<group>"; };
+		5D4785ACB5201260C157E600 /* BluetoothDeviceInfoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothDeviceInfoTests.swift; sourceTree = "<group>"; };
 		65660DD7E6AB13B0F18DC1FE /* MonitoradApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitoradApp.swift; sourceTree = "<group>"; };
 		676FC60D70A0C0EED627A1AA /* IndicatorPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPresentationTests.swift; sourceTree = "<group>"; };
 		709B9357EEB4FE69C93F9CEE /* SystemVolumeMetricTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemVolumeMetricTests.swift; sourceTree = "<group>"; };
 		804DABDD9DA64835DD4D362C /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
 		887CA443C973821A498BE04D /* MetricObservationCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricObservationCoordinatorTests.swift; sourceTree = "<group>"; };
+		8A6F18CA8E86ECEBF8D7FF42 /* BluetoothDeviceMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothDeviceMonitor.swift; sourceTree = "<group>"; };
 		93E08CFFDA9D784B3BCA96D8 /* MetricRegistryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricRegistryTests.swift; sourceTree = "<group>"; };
 		A2046181A768CC0B9AF4571C /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		A2D472F526C0DAC284D47D17 /* HUDLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUDLayoutTests.swift; sourceTree = "<group>"; };
@@ -81,6 +86,7 @@
 		B4DAEEB3B2A18D4037DC1190 /* BuiltInDisplaySelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltInDisplaySelectionTests.swift; sourceTree = "<group>"; };
 		B671FFCA6820B4F9D424B463 /* DisplayBrightnessMetricTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayBrightnessMetricTests.swift; sourceTree = "<group>"; };
 		B69A8086BD7D99040AFE5764 /* IndicatorPaletteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndicatorPaletteTests.swift; sourceTree = "<group>"; };
+		B812B6CD06BC1983D8B9D412 /* HUDDeviceContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUDDeviceContentTests.swift; sourceTree = "<group>"; };
 		B82E05546F92EEA709F3F078 /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
 		C13A185F46EE161217D33FFC /* MonitoradCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MonitoradCore; path = Packages/MonitoradCore; sourceTree = SOURCE_ROOT; };
 		C9629474B8A221847C77981D /* SettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStoreTests.swift; sourceTree = "<group>"; };
@@ -173,9 +179,11 @@
 			children = (
 				D7170DB07C51EDC142AFE18E /* AccessibilityNoticeTests.swift */,
 				52A21A8AA2B07F810D813F0B /* AudioVolumeResolutionTests.swift */,
+				5D4785ACB5201260C157E600 /* BluetoothDeviceInfoTests.swift */,
 				B4DAEEB3B2A18D4037DC1190 /* BuiltInDisplaySelectionTests.swift */,
 				B671FFCA6820B4F9D424B463 /* DisplayBrightnessMetricTests.swift */,
 				0CB2C867BEC132A8C7C1F213 /* DisplayServicesBrightnessDataSourceTests.swift */,
+				B812B6CD06BC1983D8B9D412 /* HUDDeviceContentTests.swift */,
 				D06134FA2F5FCF2D1DD371A9 /* HUDDisplaySelectionTests.swift */,
 				A2D472F526C0DAC284D47D17 /* HUDLayoutTests.swift */,
 				DC24580A44306F8EA436E184 /* HUDStateMachineTests.swift */,
@@ -210,6 +218,7 @@
 				E5A1F2E40D55B08AF88D4C9F /* AccessibilityPermission.swift */,
 				E303F62A51BDDD5E74555D0B /* AppController.swift */,
 				A2046181A768CC0B9AF4571C /* AppDelegate.swift */,
+				8A6F18CA8E86ECEBF8D7FF42 /* BluetoothDeviceMonitor.swift */,
 				2CEB6A6339A51BA8BE4A4392 /* HUDWindowController.swift */,
 				2A8AC011EDC8FD8CA748A088 /* LaunchAtLogin.swift */,
 				A5F6BB75B838384688F84C9D /* MediaKeyEventTap.swift */,
@@ -334,9 +343,11 @@
 			files = (
 				8A781F7CF5C4FD56FDDD17D5 /* AccessibilityNoticeTests.swift in Sources */,
 				14325C0A62D736E127B33E1D /* AudioVolumeResolutionTests.swift in Sources */,
+				3327E7B82B7B8374E1C159A0 /* BluetoothDeviceInfoTests.swift in Sources */,
 				B5534E3F8360E49AF9E95929 /* BuiltInDisplaySelectionTests.swift in Sources */,
 				92A209CF0EF4A15CFEA673F1 /* DisplayBrightnessMetricTests.swift in Sources */,
 				4F6EA35825AD27B54C1ECBAF /* DisplayServicesBrightnessDataSourceTests.swift in Sources */,
+				19A6920025EC04399DDF478B /* HUDDeviceContentTests.swift in Sources */,
 				762323521AE8C5C4791A0CF9 /* HUDDisplaySelectionTests.swift in Sources */,
 				CA04D709D9BCE9BC8B05C8E5 /* HUDLayoutTests.swift in Sources */,
 				692D5ECB0075227B76CFE172 /* HUDStateMachineTests.swift in Sources */,
@@ -371,6 +382,7 @@
 				74BA73AB4EF6A66494DA5760 /* AccessibilityPermission.swift in Sources */,
 				200988DE2C80160F230759BB /* AppController.swift in Sources */,
 				736826FBD28B864095CF2762 /* AppDelegate.swift in Sources */,
+				A0F6B1E81C64B7D07BD63FE2 /* BluetoothDeviceMonitor.swift in Sources */,
 				9B2E1E6B113DF71FB4814F80 /* HUDWindowController.swift in Sources */,
 				331D6D09C36C1DF2259F71C3 /* LaunchAtLogin.swift in Sources */,
 				4C9D11552A536792A61E3F82 /* MediaKeyEventTap.swift in Sources */,
@@ -502,7 +514,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -567,7 +579,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

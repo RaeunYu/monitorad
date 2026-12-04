@@ -19,14 +19,29 @@ public final class HUDStateMachine {
     /// 현재 HUD 표시 상태 스냅샷.
     public struct State: Equatable {
         public let visibility: Visibility
-        public let metricID: String?
-        public let value: Double
-        /// 음소거 상태(HUD 글리프 선택에 쓴다).
-        public let isMuted: Bool
+        /// 표시 중인 내용(지표 또는 기기 연결).
+        public let content: HUDContent?
         /// 페이드 진행률(0...1). `visible`이면 0.
         public let fadeProgress: Double
 
-        public static let hidden = State(visibility: .hidden, metricID: nil, value: 0, isMuted: false, fadeProgress: 0)
+        public static let hidden = State(visibility: .hidden, content: nil, fadeProgress: 0)
+
+        /// 메트릭 표시일 때의 지표 ID(기존 호출부 호환).
+        public var metricID: String? {
+            guard case let .metric(metricID, _, _) = content else { return nil }
+            return metricID
+        }
+
+        /// 16블록 미터에 쓰는 값. 기기 연결이면 배터리 값(없으면 0)이다.
+        public var value: Double {
+            content?.meterValue ?? 0
+        }
+
+        /// 음소거 상태(볼륨 HUD 글리프 선택). 기기 연결이면 false.
+        public var isMuted: Bool {
+            guard case let .metric(_, _, isMuted) = content else { return false }
+            return isMuted
+        }
     }
 
     /// 기본 페이드 시간(초).
@@ -53,21 +68,33 @@ public final class HUDStateMachine {
         state.visibility != .hidden
     }
 
-    /// HUD를 표시한다.
-    ///
-    /// 같은 지표가 이미 표시 중이면 같은 패널에서 값만 갱신하고 표시 시간을 리셋한다.
-    /// 다른 지표로 바뀌면 값을 전환하고 타이머를 리셋한다(새 HUD를 만들지 않는다).
+    /// HUD를 표시한다(메트릭 편의 API).
     public func show(metricID: String, value: Double, isMuted: Bool = false, duration: TimeInterval) {
+        show(
+            content: .metric(metricID: metricID, value: Self.clampedValue(value), isMuted: isMuted),
+            duration: duration
+        )
+    }
+
+    /// 블루투스 기기 연결 HUD를 표시한다.
+    public func show(device: BluetoothDeviceInfo, duration: TimeInterval) {
+        show(content: .deviceConnection(device), duration: duration)
+    }
+
+    /// 블루투스 기기 연결 해제 HUD를 표시한다.
+    public func show(disconnectedDevice: BluetoothDeviceInfo, duration: TimeInterval) {
+        show(content: .deviceDisconnection(disconnectedDevice), duration: duration)
+    }
+
+    /// 임의 content를 표시한다.
+    ///
+    /// 같은 content가 이미 표시 중이면 같은 패널에서 값만 갱신하고 표시 시간을 리셋한다.
+    /// 다른 content로 바뀌면 내용을 전환하고 타이머를 리셋한다(새 HUD를 만들지 않는다).
+    public func show(content: HUDContent, duration: TimeInterval) {
         let clampedDuration = MonitoradSettings.clampedHUDDuration(duration)
         expiresAt = clock() + clampedDuration
         fadeStartAt = nil
-        state = State(
-            visibility: .visible,
-            metricID: metricID,
-            value: Self.clampedValue(value),
-            isMuted: isMuted,
-            fadeProgress: 0
-        )
+        state = State(visibility: .visible, content: content, fadeProgress: 0)
     }
 
     /// 시간 경과를 반영한다.
@@ -82,9 +109,7 @@ public final class HUDStateMachine {
             fadeStartAt = now
             state = State(
                 visibility: .fading,
-                metricID: state.metricID,
-                value: state.value,
-                isMuted: state.isMuted,
+                content: state.content,
                 fadeProgress: 0
             )
         case .fading:
@@ -98,9 +123,7 @@ public final class HUDStateMachine {
             } else {
                 state = State(
                     visibility: .fading,
-                    metricID: state.metricID,
-                    value: state.value,
-                    isMuted: state.isMuted,
+                    content: state.content,
                     fadeProgress: progress
                 )
             }

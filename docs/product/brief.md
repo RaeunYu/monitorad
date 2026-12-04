@@ -21,7 +21,7 @@ macOS Tahoe(26)는 볼륨·밝기 HUD를 우측 상단의 작은 Liquid Glass �
 - **팝오버**: 지표 선택(최대 3·최소 1), 드래그 순서, HUD 표시 시간(0.5–2.0초, 기본 1.0), HUD 대체 토글(켜면 replacement 모드, 끄면 companion 모드), 로그인 시 시작(기본 off), 종료. 권한이 없을 때만 Accessibility 안내 행 노출.
 - **legacy HUD replacement**(볼륨·밝기): 16블록 미터 + 자체 드로잉 글리프, 동작이 일어난 디스플레이에 표시, 설정된 표시 시간만큼 페이드.
 - **키 가로채기 + Accessibility 권한**, companion 폴백.
-- **키보드 백라이트**: 지표 추상화 경계에만 포함하고 구현은 v1.1로 미룬다.
+- **키보드 백라이트**: 지표 추상화 경계에만 포함하고 구현은 v2.1로 미룬다.
 - ad-hoc 서명 빌드, GitHub Releases 배포. macOS 26+, arm64.
 
 ## v0.2 범위 (구현 완료)
@@ -31,14 +31,21 @@ macOS Tahoe(26)는 볼륨·밝기 HUD를 우측 상단의 작은 Liquid Glass �
 
 ## v2 범위
 
+- **블루투스 기기 배터리 메뉴바 지표**(#7): Apple HID(매직 마우스·키보드·트랙패드) 우선, 그 밖에 iPhone·Apple Watch·AirPods 등 블루투스 기기의 배터리를 메뉴바에 상시 표시한다. 메뉴바 표시 전용이며 HUD에는 노출하지 않는다.
+- **블루투스 기기 연결 HUD**(#20): 외부 블루투스 기기 연결 시 볼륨 HUD와 같은 카드 UI로 기기 아이콘·이름·연결 시점 배터리를 표시한다. macOS 시스템 연결 알림을 대체하지 않고 자체 HUD를 추가한다. **연결·해제 모두 표시**하며(예상치 못한 끊김 알림 목적), 배터리 16블록은 링과 같은 밝은 초록(#30D158)으로 채우고 연결 해제 시 배터리 %·미터는 숨긴다.
 - **디스플레이 프로파일별 HUD 세로 위치 설정**(#15): 디스플레이 식별자 기준으로 HUD 하단 여백 프로필을 저장·복원하고, 프로필이 없으면 v0.2 HUD 기본값(하단 여백 100pt)을 유지한다.
+- **영어 localization**: 문자열 localization-ready 구조를 유지한 채 v2에서 영어 번역을 추가한다.
+
+## v2.1 범위
+
+- **키보드 백라이트 지표 + HUD**(#6): 사용자가 클램쉘 모드로 운용해 시각 검증이 어려워 v2 이후(v2.1)로 연기한다.
 
 ## 비목표 (v1)
 
 - Mac App Store 배포 (키 가로채기·private API와 양립 불가).
 - Developer ID 서명·notarization·Homebrew cask 배포 (GitHub Releases ad-hoc 배포로 확정).
-- 블루투스 기기 배터리 지표 (v2, 문서만 기록; 메뉴바 표시 전용, HUD 미노출).
-- 외장 모니터 밝기 제어 (v2 이후, DDC).
+- 블루투스 기기 배터리 지표 (v2 범위; 메뉴바 표시 전용, HUD 미노출).
+- 외장 모니터 밝기 제어 (이번 v2에서 제외하고 후속으로 검토. 2026-12-04 사용자 결정; DDC).
 - 메뉴바 스크롤로 값 조절.
 - 4개 이상 지표 표시, 2×2 미니 링.
 - 영어 UI (문자열은 localization-ready 구조로만 준비).
@@ -47,8 +54,8 @@ macOS Tahoe(26)는 볼륨·밝기 HUD를 우측 상단의 작은 Liquid Glass �
 
 - **v0.1**: 스캐폴드 + 지표 추상화 + 메뉴바 인디케이터 + 팝오버 + 단위 테스트/CI.
 - **v0.2 (완료)**: legacy HUD 오버레이 + replacement(키 가로채기) + Accessibility/companion + HUD 표시 시간 설정 + 인디케이터 색상·글리프 정책(링 밝은 초록 #30D158·글리프 메뉴바 밝기 적응) + 팝오버 바깥 클릭 닫기.
-- **v1.1**: 키보드 백라이트 지표 + HUD.
-- **v2**: 배터리 지표(블루투스 기기), 외장 모니터 밝기/테스트, 디스플레이 프로파일별 HUD 세로 위치 설정(#15), 영어 localization.
+- **v2**: 블루투스 기기 배터리 지표(#7, Apple HID 우선 + iPhone·Watch·AirPods), 블루투스 기기 연결 HUD(#20), 디스플레이 프로파일별 HUD 세로 위치 설정(#15), 영어 localization. 외장 모니터 밝기 제어는 제외(후속 검토).
+- **v2.1**: 키보드 백라이트 지표 + HUD(#6) — 클램쉘 운용으로 시각 검증 불가, v2 이후 연기.
 
 ## 수용 기준 (v0.1)
 
@@ -60,14 +67,14 @@ macOS Tahoe(26)는 볼륨·밝기 HUD를 우측 상단의 작은 Liquid Glass �
 
 ## 제약
 
-- private API(v1 `IODisplayParameters.BrightnessMilliNits`, v1.1 `CoreBrightness.KeyboardBrightnessClient`, v2 `DisplayServices`/DDC)와 미디어 키 가로채기 사용 → App Store 불가, OS 업데이트 취약.
+- private API(v1 `IODisplayParameters.BrightnessMilliNits`, v2.1 `CoreBrightness.KeyboardBrightnessClient`, 후속 `DisplayServices`/DDC)와 미디어 키 가로채기 사용 → App Store 불가, OS 업데이트 취약.
 - Tahoe 메뉴바 항목은 ControlCenter가 관리하며 화면 밖으로 밀리는 사례가 보고됨 → 방어 로직 필요.
 - Apple HUD 자산은 재배포 불가 → 글리프는 실측 비율로 자체 드로잉.
 
 ## 확정된 결정
 
 - 배포: GitHub Releases의 ad-hoc 서명 빌드. Developer ID/공증 미사용 (ADR-0004).
-- 키보드 백라이트: v1 추상화 경계에 포함하고 구현은 v1.1.
+- 키보드 백라이트: v1 추상화 경계에 포함하고 구현은 v2.1.
 
 ## 참고
 

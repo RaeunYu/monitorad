@@ -19,6 +19,8 @@ final class AppController {
     private var workspaceWakeObserver: NSObjectProtocol?
     /// replacement 모드에서 미디어 키를 가로채는 이벤트 tap. 꺼져 있으면 nil.
     private var mediaKeyTap: MediaKeyEventTap?
+    /// 블루투스 기기 연결 HUD를 감지하는 IOKit 모니터.
+    private var bluetoothMonitor: BluetoothDeviceMonitor?
     /// 앱 시작 직후 초기 관측 콜백으로 HUD가 뜨지 않도록 하는 가드.
     private var isHUDReadyForObservation = false
 
@@ -89,6 +91,7 @@ final class AppController {
             queue: .main
         ) { [weak self] _ in
             self?.updateReplacementMode()
+            self?.bluetoothMonitor?.restart()
         }
         reconcileLaunchAtLogin()
         // 표시 여부와 무관하게 registry의 모든 지표를 관측해 availability를 최신으로 유지한다.
@@ -97,6 +100,7 @@ final class AppController {
         observationCoordinator.startObservingAll(selectedMetricIDs: settingsStore.settings.selectedMetricIDs)
         isHUDReadyForObservation = true
         updateReplacementMode()
+        startBluetoothMonitor()
         refreshIndicator()
     }
 
@@ -117,6 +121,8 @@ final class AppController {
         }
         mediaKeyTap?.stop()
         mediaKeyTap = nil
+        bluetoothMonitor?.stop()
+        bluetoothMonitor = nil
         popoverController.stop()
         hudController.stop()
         observationCoordinator.stopAll()
@@ -180,6 +186,28 @@ final class AppController {
               LegacyGlyphGeometry.glyph(forMetricID: metricID, isMuted: metric.isMuted) != nil
         else { return }
         hudController.show(metricID: metricID, value: value, isMuted: metric.isMuted)
+    }
+
+    // MARK: - 블루투스 연결 HUD
+
+    /// Apple HID 블루투스 기기 연결 모니터를 시작한다.
+    /// 시작 시 기존 연결은 baseline으로 등록되어 HUD가 뜨지 않고, 이후 새 연결만 HUD로 표시한다.
+    private func startBluetoothMonitor() {
+        let monitor = BluetoothDeviceMonitor(
+            onDeviceConnected: { [weak self] device in
+                self?.showBluetoothDeviceHUD(device)
+            },
+            onDeviceDisconnected: { [weak self] device in
+                // 예상치 못한 연결 끊김을 알리기 위해 해제도 같은 카드 HUD로 표시한다.
+                self?.hudController.show(disconnectedDevice: device)
+            }
+        )
+        monitor.start()
+        bluetoothMonitor = monitor
+    }
+
+    private func showBluetoothDeviceHUD(_ device: BluetoothDeviceInfo) {
+        hudController.show(device: device)
     }
 
     // MARK: - 설정 변경

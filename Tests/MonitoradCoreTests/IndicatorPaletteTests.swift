@@ -1,7 +1,7 @@
 import MonitoradCore
 import XCTest
 
-/// 메뉴바 인디케이터 색 정책: 링은 단일 초록, 글리프는 흰색.
+/// 메뉴바 인디케이터 색 정책: 링은 단일 초록(#30D158), 글리프는 메뉴바 밝기에 적응하는 primary.
 final class IndicatorPaletteTests: XCTestCase {
     func testRingGreenIsIOSBatteryGreen() {
         XCTAssertEqual(

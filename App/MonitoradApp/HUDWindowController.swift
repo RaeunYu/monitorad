@@ -14,7 +14,6 @@ final class HUDWindowController {
     private let model = LegacyHUDModel()
     private let hostingController: NSHostingController<LegacyHUDView>
     private var panel: NSPanel?
-    private var currentMetricID: String?
     private var tickTimer: Timer?
 
     init(
@@ -33,16 +32,28 @@ final class HUDWindowController {
     /// 관측된 지표 변화를 HUD로 표시한다.
     /// 같은 지표가 표시 중이면 패널을 새로 만들지 않고 값만 갱신하고 타이머를 리셋한다.
     func show(metricID: String, value: Double, isMuted: Bool) {
-        stateMachine.show(
-            metricID: metricID,
-            value: value,
-            isMuted: isMuted,
-            duration: durationProvider()
+        show(
+            content: .metric(metricID: metricID, value: value, isMuted: isMuted),
+            screen: targetScreen()
         )
-        currentMetricID = metricID
-        model.update(metricID: metricID, value: value, isMuted: isMuted, opacity: 1)
+    }
+
+    /// 블루투스 기기 연결 HUD를 표시한다.
+    /// 연결 이벤트에는 화면 정보가 없으므로 주 디스플레이(없으면 첫 화면)에 표시한다.
+    func show(device: BluetoothDeviceInfo) {
+        show(content: .deviceConnection(device), screen: primaryScreen())
+    }
+
+    /// 블루투스 기기 연결 해제 HUD를 표시한다(같은 단일 패널·hudDuration 재사용).
+    func show(disconnectedDevice: BluetoothDeviceInfo) {
+        show(content: .deviceDisconnection(disconnectedDevice), screen: primaryScreen())
+    }
+
+    private func show(content: HUDContent, screen: NSScreen?) {
+        stateMachine.show(content: content, duration: durationProvider())
+        model.update(content: content, opacity: 1)
         presentPanelIfNeeded()
-        if let screen = targetScreen() {
+        if let screen {
             let layout = HUDLayout.resolve(visibleFrame: screen.visibleFrame)
             panel?.setFrame(layout.cardFrame, display: false)
         }
@@ -57,7 +68,6 @@ final class HUDWindowController {
         panel?.orderOut(nil)
         panel?.close()
         panel = nil
-        currentMetricID = nil
         stateMachine.hide()
     }
 
@@ -96,6 +106,11 @@ final class HUDWindowController {
         return screens.first { $0.frame == selectedFrame } ?? fallback
     }
 
+    /// 주 디스플레이(연결 이벤트는 화면 정보가 없어 주 디스플레이 휴리스틱을 쓴다).
+    private func primaryScreen() -> NSScreen? {
+        NSScreen.main ?? NSScreen.screens.first
+    }
+
     // MARK: - 표시 타이머
 
     private func startTickTimerIfNeeded() {
@@ -114,20 +129,9 @@ final class HUDWindowController {
             tickTimer?.invalidate()
             tickTimer = nil
             panel?.orderOut(nil)
-            model.update(
-                metricID: state.metricID ?? currentMetricID ?? "",
-                value: state.value,
-                isMuted: state.isMuted,
-                opacity: 0
-            )
-            currentMetricID = nil
+            model.update(content: state.content, opacity: 0)
             return
         }
-        model.update(
-            metricID: state.metricID ?? currentMetricID ?? "",
-            value: state.value,
-            isMuted: state.isMuted,
-            opacity: 1 - state.fadeProgress
-        )
+        model.update(content: state.content, opacity: 1 - state.fadeProgress)
     }
 }

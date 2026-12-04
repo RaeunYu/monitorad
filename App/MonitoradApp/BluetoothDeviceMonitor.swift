@@ -164,19 +164,53 @@ final class BluetoothDeviceMonitor {
         }
     }
 
-    /// terminated iterator를 비운다. `emitEvents`가 true면 해제 콜백을 전달한다.
+    /// terminated 알림을 비운 뒤 현재 레지스트리 스냅샷과 known 기기를 reconcile한다.
+    ///
+    /// 종료된 서비스의 속성은 read에 실패할 수 있어, ID 스냅샷에서 사라진 기기를 해제로 판정한다.
+    /// 이렇게 하면 known이 남아 재연결이 중복으로 무시되는 문제를 막는다.
     private func drainRemoved(_ iterator: io_iterator_t, emitEvents: Bool) {
+        var service = IOIteratorNext(iterator)
+        while service != 0 {
+            IOObjectRelease(service)
+            service = IOIteratorNext(iterator)
+        }
+        guard emitEvents else { return }
+        reconcileKnownDevices()
+    }
+
+    /// 현재 레지스트리에서 BT HID 기기를 다시 읽어 사라진 기기를 해제 처리한다.
+    private func reconcileKnownDevices() {
+        let currentIDs = Set(currentBluetoothDeviceIDs())
+        let removedDevices = reducer.reconcile(currentDeviceIDs: currentIDs)
+        for device in removedDevices {
+            Self.logger.info("블루투스 기기 해제 감지(reconcile) id=\(device.id, privacy: .public) (해제 HUD 1차 보류)")
+            onDeviceDisconnected(device)
+        }
+    }
+
+    /// 현재 연결된 BT HID 기기 ID 스냅샷.
+    /// terminated 서비스 속성 read 실패와 무관하게 ID만 수집한다(필터는 파서가 담당).
+    private func currentBluetoothDeviceIDs() -> [String] {
+        guard let matching = IOServiceMatching(Self.serviceClass) else { return [] }
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS else {
+            return []
+        }
+        defer { IOObjectRelease(iterator) }
+
+        var ids: [String] = []
         var service = IOIteratorNext(iterator)
         while service != 0 {
             defer {
                 IOObjectRelease(service)
                 service = IOIteratorNext(iterator)
             }
-            guard emitEvents, let device = Self.readDevice(service) else { continue }
-            reducer.disconnected(device.id)
-            Self.logger.info("블루투스 기기 해제 감지 id=\(device.id, privacy: .public) (해제 HUD 1차 보류)")
-            onDeviceDisconnected(device)
+            guard let properties = Self.readProperties(service),
+                  let device = BluetoothDevicePropertyParser.info(from: properties)
+            else { continue }
+            ids.append(device.id)
         }
+        return ids
     }
 
     // MARK: - 속성 읽기
@@ -194,8 +228,4 @@ final class BluetoothDeviceMonitor {
         return dictionary
     }
 
-    private static func readDevice(_ service: io_service_t) -> BluetoothDeviceInfo? {
-        guard let properties = readProperties(service) else { return nil }
-        return BluetoothDevicePropertyParser.info(from: properties)
-    }
 }

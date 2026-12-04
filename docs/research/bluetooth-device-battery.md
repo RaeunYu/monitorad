@@ -27,7 +27,7 @@
   | ProductID | 기기 | HUD 아이콘(SF Symbol) |
   |---|---|---|
   | `0x0267`(615) | Magic Keyboard 계열 | `keyboard` |
-  | `0x0265`(613) | Magic Trackpad 계열 | `trackpad` |
+  | `0x0265`(613) | Magic Trackpad 계열 | `rectangle.and.hand.point.up.left` (macOS 26에 `trackpad` 심볼 없음) |
   | `0x0269`(617) | Magic Mouse 계열 | `computermouse` |
   | 그 외 | 일반 기기 | `dot.radiowaves.left.and.right` |
 
@@ -45,6 +45,10 @@
   - `Product`가 비어 있거나 사용자 지정 이름일 수 있다 → 종류는 ProductID 우선, 표시 이름은 IOKit 값 그대로.
   - `BatteryPercent`가 없으면 % 표시를 생략하고 16블록 미터도 숨긴다(크래시 금지).
   - 기기 연결 이벤트에는 "어느 화면에서 연결됐는지" 정보가 없어 HUD는 주 디스플레이에 표시한다.
+  - **서드파티(Logitech 등) 블루투스 기기**는 이 `AppleDeviceManagementHIDEventService` 레지스트리에
+    Apple HID로 등록되지 않거나 VendorID/ProductID·속성 구조가 달라 #20 범위에서 표시되지 않을 수 있다.
+    이 경로는 Apple HID(Magic) 기기 우선이며, 서드파티 매칭 확대는 #7 후속 조사 범위다.
+  - HUD 아이콘은 SF Symbols를 쓰고, 해당 macOS에 심볼이 없으면 일반 기기 아이콘으로 런타임 폴백한다.
 
 ## 검증 명령 (로컬)
 

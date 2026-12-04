@@ -169,6 +169,51 @@ final class BluetoothDeviceHUDPresentationTests: XCTestCase {
         XCTAssertNil(HUDContent.deviceConnection(device(batteryPercent: nil)).meterValue)
     }
 
+    func testReconcileRemovesDisappearedDeviceAndAllowsReconnect() {
+        // terminated 서비스 속성 read가 실패한 상황을 흉내낸다: 현재 스냅샷에 기기가 없음.
+        var reducer = BluetoothDeviceEventReducer(seedDevices: [device()])
+        let removed = reducer.reconcile(currentDeviceIDs: [])
+
+        XCTAssertEqual(removed.map(\.id), ["04-69-f8-d4-2e-8a"])
+        XCTAssertTrue(reducer.knownIDs.isEmpty)
+        // 해제로 판정됐으므로 같은 기기 재연결은 새 연결 이벤트로 표시된다.
+        XCTAssertEqual(reducer.connected(device())?.id, "04-69-f8-d4-2e-8a")
+    }
+
+    func testReconcileKeepsStillConnectedDevices() {
+        let mouse = BluetoothDeviceInfo(
+            id: "94-f6-d6-bf-07-ad",
+            name: "왈랭's Mouse",
+            kind: .mouse,
+            batteryPercent: 89,
+            isConnected: true
+        )
+        var reducer = BluetoothDeviceEventReducer(seedDevices: [device(), mouse])
+
+        let removed = reducer.reconcile(currentDeviceIDs: [device().id, mouse.id])
+
+        XCTAssertTrue(removed.isEmpty)
+        XCTAssertEqual(reducer.knownIDs, [device().id, mouse.id])
+        XCTAssertNil(reducer.connected(device()))
+    }
+
+    func testReconcileReturnsOnlyDisappearedDevices() {
+        let mouse = BluetoothDeviceInfo(
+            id: "94-f6-d6-bf-07-ad",
+            name: "왈랭's Mouse",
+            kind: .mouse,
+            batteryPercent: 89,
+            isConnected: true
+        )
+        var reducer = BluetoothDeviceEventReducer(seedDevices: [device(), mouse])
+
+        let removed = reducer.reconcile(currentDeviceIDs: [device().id])
+
+        XCTAssertEqual(removed.map(\.id), [mouse.id])
+        XCTAssertEqual(reducer.knownIDs, [device().id])
+        XCTAssertEqual(reducer.connected(mouse)?.id, mouse.id)
+    }
+
     func testReducerEmitsOnlyNewConnections() {
         var reducer = BluetoothDeviceEventReducer(seedDevices: [device()])
         XCTAssertEqual(reducer.knownIDs, ["04-69-f8-d4-2e-8a"])

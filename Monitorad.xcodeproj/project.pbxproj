@@ -48,6 +48,7 @@
 		C9E37D00D1CFE1BFB23312C2 /* ReplacementDecisionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E47F3E84C23B2FC440D1C064 /* ReplacementDecisionTests.swift */; };
 		CA04D709D9BCE9BC8B05C8E5 /* HUDLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2D472F526C0DAC284D47D17 /* HUDLayoutTests.swift */; };
 		CBC62BF7CF16CD4D9173AABD /* IndicatorPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676FC60D70A0C0EED627A1AA /* IndicatorPresentationTests.swift */; };
+		D5BEE2CFF7DB11285331795C /* BatteryMetricTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43C2EBDC91ECBA19898393C4 /* BatteryMetricTests.swift */; };
 		E5A804F5E955DFDFFFE055BA /* IndicatorLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5639F3AF97B0C716984A4ABB /* IndicatorLayoutTests.swift */; };
 		E8F0720FD49CDC10D4F2B876 /* SettingsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9629474B8A221847C77981D /* SettingsStoreTests.swift */; };
 		F04657C15E22B2FEA367BEFA /* RingStrokeGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC01AB7A81E61C807861089 /* RingStrokeGeometryTests.swift */; };
@@ -66,6 +67,7 @@
 		2CEB6A6339A51BA8BE4A4392 /* HUDWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUDWindowController.swift; sourceTree = "<group>"; };
 		2E322A7CCC0B228FFACE1599 /* ReplacementDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplacementDiagnostics.swift; sourceTree = "<group>"; };
 		37CF344E2E125826FE0D2B57 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		43C2EBDC91ECBA19898393C4 /* BatteryMetricTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryMetricTests.swift; sourceTree = "<group>"; };
 		45CD2E58BC86F7878854AB9D /* MockAdjustableMetric.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAdjustableMetric.swift; sourceTree = "<group>"; };
 		4EE41EAFB7C5C3FF93379ED2 /* ReplacementStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplacementStatusTests.swift; sourceTree = "<group>"; };
 		50B766FCE29D5280332902E2 /* MonitoradUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MonitoradUI; path = Packages/MonitoradUI; sourceTree = SOURCE_ROOT; };
@@ -179,6 +181,7 @@
 			children = (
 				D7170DB07C51EDC142AFE18E /* AccessibilityNoticeTests.swift */,
 				52A21A8AA2B07F810D813F0B /* AudioVolumeResolutionTests.swift */,
+				43C2EBDC91ECBA19898393C4 /* BatteryMetricTests.swift */,
 				5D4785ACB5201260C157E600 /* BluetoothDeviceInfoTests.swift */,
 				B4DAEEB3B2A18D4037DC1190 /* BuiltInDisplaySelectionTests.swift */,
 				B671FFCA6820B4F9D424B463 /* DisplayBrightnessMetricTests.swift */,
@@ -343,6 +346,7 @@
 			files = (
 				8A781F7CF5C4FD56FDDD17D5 /* AccessibilityNoticeTests.swift in Sources */,
 				14325C0A62D736E127B33E1D /* AudioVolumeResolutionTests.swift in Sources */,
+				D5BEE2CFF7DB11285331795C /* BatteryMetricTests.swift in Sources */,
 				3327E7B82B7B8374E1C159A0 /* BluetoothDeviceInfoTests.swift in Sources */,
 				B5534E3F8360E49AF9E95929 /* BuiltInDisplaySelectionTests.swift in Sources */,
 				92A209CF0EF4A15CFEA673F1 /* DisplayBrightnessMetricTests.swift in Sources */,

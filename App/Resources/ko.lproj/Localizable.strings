@@ -41,6 +41,10 @@
 "bluetooth.hud.batteryPercent" = "%d%%";
 "bluetooth.hud.disconnected" = "연결 해제됨";
 
+/* 배터리 지표 */
+"battery.unavailable.disconnected" = "기기가 연결되지 않았습니다";
+"battery.unavailable.unreadable" = "배터리 값을 읽을 수 없습니다";
+
 /* 선택 규칙 */
 "selection.minimum" = "최소 1개는 표시해야 합니다";
 "selection.maximum" = "최대 3개까지 표시할 수 있습니다";
